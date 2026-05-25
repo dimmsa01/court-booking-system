@@ -1,0 +1,4412 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Velvet Court — Court scheduling & player coordination</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* Velvet Court — Design tokens */
+
+:root {
+  /* Type */
+  --font-sans: "Inter", "Inter Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Inter Display", "Inter", -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Radii */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-2xl: 28px;
+  --r-full: 999px;
+
+  /* Spacing (4pt) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 56px;
+  --s-10: 72px;
+
+  /* Type scale */
+  --t-xs: 11px;
+  --t-sm: 12px;
+  --t-base: 13px;
+  --t-md: 14px;
+  --t-lg: 16px;
+  --t-xl: 18px;
+  --t-2xl: 22px;
+  --t-3xl: 28px;
+  --t-4xl: 36px;
+  --t-5xl: 48px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 360ms;
+}
+
+/* Light theme — warm neutral, clay-tinted */
+:root,
+[data-theme="light"] {
+  --bg: oklch(98.5% 0.005 80);
+  --bg-elev: oklch(100% 0 0);
+  --bg-sunk: oklch(96% 0.006 80);
+  --bg-overlay: oklch(15% 0.005 80 / 0.4);
+
+  --surface: oklch(100% 0 0);
+  --surface-2: oklch(97.5% 0.005 80);
+  --surface-3: oklch(95% 0.008 80);
+  --surface-hover: oklch(96% 0.008 80);
+
+  --border: oklch(90% 0.006 80);
+  --border-strong: oklch(82% 0.008 80);
+  --border-subtle: oklch(93% 0.005 80);
+
+  --fg: oklch(20% 0.01 80);
+  --fg-muted: oklch(45% 0.008 80);
+  --fg-subtle: oklch(60% 0.008 80);
+  --fg-faint: oklch(72% 0.008 80);
+  --fg-on-accent: oklch(98% 0.005 80);
+
+  /* Tennis-court clay accent */
+  --accent: oklch(56% 0.14 150);      /* grass green */
+  --accent-hover: oklch(50% 0.15 150);
+  --accent-soft: oklch(94% 0.04 150);
+  --accent-muted: oklch(88% 0.06 150);
+  --accent-fg: oklch(30% 0.08 150);
+
+  /* Clay secondary */
+  --clay: oklch(62% 0.12 40);
+  --clay-soft: oklch(94% 0.04 40);
+
+  /* Status */
+  --success: oklch(58% 0.13 150);
+  --success-soft: oklch(94% 0.04 150);
+  --warn: oklch(70% 0.14 75);
+  --warn-soft: oklch(95% 0.04 75);
+  --danger: oklch(58% 0.16 25);
+  --danger-soft: oklch(94% 0.04 25);
+  --info: oklch(60% 0.1 240);
+  --info-soft: oklch(94% 0.025 240);
+
+  --shadow-sm: 0 1px 2px oklch(20% 0.01 80 / 0.06);
+  --shadow: 0 2px 8px oklch(20% 0.01 80 / 0.06), 0 1px 2px oklch(20% 0.01 80 / 0.04);
+  --shadow-lg: 0 12px 32px oklch(20% 0.01 80 / 0.1), 0 4px 8px oklch(20% 0.01 80 / 0.04);
+}
+
+/* Dark — warm charcoal */
+[data-theme="dark"] {
+  --bg: oklch(16% 0.008 80);
+  --bg-elev: oklch(19% 0.008 80);
+  --bg-sunk: oklch(13% 0.006 80);
+  --bg-overlay: oklch(8% 0.005 80 / 0.7);
+
+  --surface: oklch(20% 0.008 80);
+  --surface-2: oklch(23% 0.008 80);
+  --surface-3: oklch(26% 0.008 80);
+  --surface-hover: oklch(24% 0.008 80);
+
+  --border: oklch(28% 0.008 80);
+  --border-strong: oklch(36% 0.008 80);
+  --border-subtle: oklch(24% 0.006 80);
+
+  --fg: oklch(95% 0.005 80);
+  --fg-muted: oklch(72% 0.008 80);
+  --fg-subtle: oklch(58% 0.008 80);
+  --fg-faint: oklch(42% 0.008 80);
+  --fg-on-accent: oklch(15% 0.01 150);
+
+  --accent: oklch(72% 0.14 150);
+  --accent-hover: oklch(78% 0.14 150);
+  --accent-soft: oklch(28% 0.05 150);
+  --accent-muted: oklch(34% 0.08 150);
+  --accent-fg: oklch(85% 0.1 150);
+
+  --clay: oklch(70% 0.12 40);
+  --clay-soft: oklch(28% 0.05 40);
+
+  --success: oklch(72% 0.13 150);
+  --success-soft: oklch(28% 0.05 150);
+  --warn: oklch(78% 0.14 75);
+  --warn-soft: oklch(30% 0.05 75);
+  --danger: oklch(70% 0.14 25);
+  --danger-soft: oklch(28% 0.05 25);
+  --info: oklch(72% 0.1 240);
+  --info-soft: oklch(28% 0.03 240);
+
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.3);
+  --shadow: 0 2px 12px oklch(0% 0 0 / 0.35), 0 1px 2px oklch(0% 0 0 / 0.2);
+  --shadow-lg: 0 16px 40px oklch(0% 0 0 / 0.5), 0 4px 10px oklch(0% 0 0 / 0.3);
+}
+
+/* Velvet Court — Base reset + primitives */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv11", "ss01", "ss03";
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+svg {
+  display: block;
+}
+
+::selection {
+  background: var(--accent-muted);
+  color: var(--accent-fg);
+}
+
+/* App scaffold */
+#app {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Layout */
+.app-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+.app-shell__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg);
+}
+
+.page {
+  flex: 1;
+  padding: var(--s-7) var(--s-8);
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.page--wide {
+  max-width: 100%;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-7);
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: var(--t-3xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.page-subtitle {
+  color: var(--fg-muted);
+  font-size: var(--t-md);
+  margin-top: var(--s-2);
+}
+
+.page-eyebrow {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  color: var(--fg-subtle);
+  margin-bottom: var(--s-3);
+}
+
+/* ——— Buttons ——— */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  padding: 0 var(--s-4);
+  height: 36px;
+  border-radius: var(--r-md);
+  font-size: var(--t-md);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition: background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  user-select: none;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn--primary {
+  background: var(--accent);
+  color: var(--fg-on-accent);
+  border-color: var(--accent);
+}
+.btn--primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.btn--ghost {
+  background: transparent;
+  color: var(--fg);
+  border-color: var(--border);
+}
+.btn--ghost:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+.btn--subtle {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+.btn--subtle:hover {
+  background: var(--surface-3);
+}
+.btn--danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: transparent;
+}
+.btn--danger:hover {
+  background: color-mix(in oklch, var(--danger-soft), var(--danger) 20%);
+}
+.btn--lg {
+  height: 44px;
+  padding: 0 var(--s-5);
+  font-size: var(--t-lg);
+  border-radius: var(--r-lg);
+}
+.btn--sm {
+  height: 28px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-sm);
+  border-radius: var(--r-sm);
+}
+.btn--icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--fg-muted);
+  border-radius: var(--r-md);
+}
+.btn--icon:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+
+/* ——— Cards ——— */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.card__header {
+  padding: var(--s-5) var(--s-6);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.card__title {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.card__meta {
+  font-size: var(--t-sm);
+  color: var(--fg-muted);
+}
+.card__body {
+  padding: var(--s-5) var(--s-6);
+}
+.card__divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 0;
+}
+
+/* ——— Badges ——— */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 2px var(--s-2);
+  border-radius: var(--r-sm);
+  font-size: var(--t-xs);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  background: var(--surface-2);
+  color: var(--fg-muted);
+  border: 1px solid var(--border-subtle);
+}
+.badge--accent {
+  background: var(--accent-soft);
+  color: var(--accent-fg);
+  border-color: transparent;
+}
+.badge--success {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
+}
+.badge--warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: transparent;
+}
+.badge--danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: transparent;
+}
+.badge--info {
+  background: var(--info-soft);
+  color: var(--info);
+  border-color: transparent;
+}
+.badge--dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+
+/* ——— Inputs ——— */
+.input,
+.select,
+.textarea {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: var(--t-md);
+  color: var(--fg);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.textarea {
+  height: auto;
+  padding: var(--s-3) var(--s-4);
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.5;
+}
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--fg-faint);
+}
+.label {
+  display: block;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  color: var(--fg-muted);
+  margin-bottom: var(--s-2);
+  letter-spacing: 0.005em;
+}
+.field {
+  display: block;
+}
+.field + .field {
+  margin-top: var(--s-4);
+}
+
+/* ——— Mono display (for times, numbers) ——— */
+.mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum";
+  letter-spacing: -0.02em;
+}
+
+/* ——— Utilities ——— */
+.stack { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; }
+.gap-1 { gap: var(--s-1); }
+.gap-2 { gap: var(--s-2); }
+.gap-3 { gap: var(--s-3); }
+.gap-4 { gap: var(--s-4); }
+.gap-5 { gap: var(--s-5); }
+.gap-6 { gap: var(--s-6); }
+.mt-2 { margin-top: var(--s-2); }
+.mt-3 { margin-top: var(--s-3); }
+.mt-4 { margin-top: var(--s-4); }
+.mt-5 { margin-top: var(--s-5); }
+.mt-6 { margin-top: var(--s-6); }
+.mt-7 { margin-top: var(--s-7); }
+.mb-2 { margin-bottom: var(--s-2); }
+.mb-3 { margin-bottom: var(--s-3); }
+.mb-4 { margin-bottom: var(--s-4); }
+.mb-5 { margin-bottom: var(--s-5); }
+.mb-6 { margin-bottom: var(--s-6); }
+.grow { flex: 1; min-width: 0; }
+.wrap { flex-wrap: wrap; }
+.ai-center { align-items: center; }
+.ai-start { align-items: flex-start; }
+.jc-between { justify-content: space-between; }
+.jc-end { justify-content: flex-end; }
+.jc-center { justify-content: center; }
+.tc-muted { color: var(--fg-muted); }
+.tc-subtle { color: var(--fg-subtle); }
+.tc-faint { color: var(--fg-faint); }
+.tc-accent { color: var(--accent); }
+.tc-success { color: var(--success); }
+.tc-danger { color: var(--danger); }
+.fw-5 { font-weight: 500; }
+.fw-6 { font-weight: 600; }
+.fs-xs { font-size: var(--t-xs); }
+.fs-sm { font-size: var(--t-sm); }
+.fs-md { font-size: var(--t-md); }
+.fs-lg { font-size: var(--t-lg); }
+.fs-xl { font-size: var(--t-xl); }
+.fs-2xl { font-size: var(--t-2xl); }
+.fs-3xl { font-size: var(--t-3xl); }
+.tt-up { text-transform: uppercase; letter-spacing: 0.1em; font-size: var(--t-xs); }
+
+/* ——— Avatars ——— */
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: var(--t-sm);
+  color: var(--fg-muted);
+  flex-shrink: 0;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  letter-spacing: 0;
+}
+.avatar--sm { width: 24px; height: 24px; font-size: var(--t-xs); }
+.avatar--lg { width: 48px; height: 48px; font-size: var(--t-lg); }
+.avatar--xl { width: 72px; height: 72px; font-size: var(--t-2xl); }
+.avatar--stack {
+  display: inline-flex;
+}
+.avatar--stack > .avatar {
+  margin-left: -8px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.avatar--stack > .avatar:first-child {
+  margin-left: 0;
+}
+
+/* ——— Segmented control ——— */
+.segmented {
+  display: inline-flex;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 2px;
+  gap: 2px;
+}
+.segmented__item {
+  padding: 0 var(--s-3);
+  height: 28px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-sm);
+  color: var(--fg-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 500;
+  transition: all var(--dur-fast);
+}
+.segmented__item[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+}
+.segmented__item:hover:not([aria-selected="true"]) {
+  color: var(--fg);
+}
+
+/* ——— Dividers ——— */
+.divider {
+  height: 1px;
+  background: var(--border-subtle);
+  border: 0;
+  margin: var(--s-5) 0;
+}
+.divider-v {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border-subtle);
+}
+
+/* ——— Scrollbar refinement ——— */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+/* ——— Animations ——— */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes overlay {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.anim-fade { animation: fadeIn var(--dur) var(--ease-out); }
+.anim-slide { animation: slideUp var(--dur-slow) var(--ease-out); }
+
+/* ——— Modal ——— */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-overlay);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--s-5);
+  animation: overlay var(--dur) var(--ease-out);
+}
+.modal {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  animation: slideUp var(--dur-slow) var(--ease-out);
+}
+.modal__header {
+  padding: var(--s-5) var(--s-6) var(--s-3);
+}
+.modal__title {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.modal__body {
+  padding: 0 var(--s-6) var(--s-5);
+}
+.modal__footer {
+  padding: var(--s-4) var(--s-6);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  background: var(--bg-sunk);
+}
+
+/* ——— Tabs ——— */
+.tabs {
+  display: flex;
+  gap: var(--s-4);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--s-6);
+}
+.tabs__tab {
+  padding: var(--s-3) 0;
+  color: var(--fg-muted);
+  font-size: var(--t-md);
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color var(--dur-fast), border-color var(--dur-fast);
+}
+.tabs__tab[aria-selected="true"] {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+}
+.tabs__tab:hover:not([aria-selected="true"]) {
+  color: var(--fg);
+}
+
+/* ——— Responsive ——— */
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+  .page {
+    padding: var(--s-5) var(--s-4) var(--s-10);
+  }
+  .page-title {
+    font-size: var(--t-2xl);
+  }
+}
+
+/* Velvet Court — app-specific components & screen styles */
+
+/* ——— Sidebar ——— */
+.sidebar {
+  background: var(--bg-sunk);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  padding: var(--s-5) var(--s-3);
+  gap: var(--s-4);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  margin-bottom: var(--s-3);
+}
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--fg);
+  color: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+}
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--t-lg);
+  letter-spacing: -0.01em;
+}
+
+.sidebar__section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sidebar__section-title {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--fg-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: var(--s-2) var(--s-3);
+  margin-top: var(--s-3);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 7px var(--s-3);
+  border-radius: var(--r-md);
+  font-size: var(--t-md);
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition: background var(--dur-fast), color var(--dur-fast);
+  cursor: pointer;
+}
+.nav-item:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+.nav-item[aria-current="page"] {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+}
+.nav-item__icon {
+  width: 18px;
+  height: 18px;
+  color: var(--fg-subtle);
+  flex-shrink: 0;
+}
+.nav-item[aria-current="page"] .nav-item__icon {
+  color: var(--accent);
+}
+.nav-item__badge {
+  margin-left: auto;
+  font-size: var(--t-xs);
+  padding: 1px 6px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--fg-on-accent);
+  font-weight: 600;
+  min-width: 18px;
+  text-align: center;
+}
+
+.sidebar__footer {
+  margin-top: auto;
+  padding: var(--s-3) var(--s-3) 0;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+/* ——— Topbar ——— */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-4) var(--s-8);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(8px);
+}
+.topbar__crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--fg-muted);
+  font-size: var(--t-sm);
+}
+.topbar__crumbs b {
+  color: var(--fg);
+  font-weight: 500;
+}
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+/* Language/theme micro controls */
+.micro-toggle {
+  display: inline-flex;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 2px;
+  gap: 2px;
+  height: 28px;
+}
+.micro-toggle__btn {
+  padding: 0 var(--s-2);
+  height: 22px;
+  min-width: 22px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  border-radius: var(--r-xs);
+  color: var(--fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.02em;
+}
+.micro-toggle__btn[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ——— Schedule grid ——— */
+.schedule {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.schedule__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-4) var(--s-5);
+  border-bottom: 1px solid var(--border-subtle);
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+.schedule__range {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.schedule__grid {
+  display: grid;
+  grid-template-columns: 56px repeat(7, 1fr);
+  overflow: auto;
+}
+.schedule__head {
+  display: contents;
+}
+.schedule__head-cell {
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  text-align: left;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 2;
+}
+.schedule__head-cell:first-child {
+  border-right: 1px solid var(--border-subtle);
+}
+.schedule__head-day {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-subtle);
+  font-weight: 600;
+}
+.schedule__head-date {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  margin-top: 2px;
+  letter-spacing: -0.01em;
+}
+.schedule__head-cell--today .schedule__head-date {
+  color: var(--accent);
+}
+.schedule__head-cell--today .schedule__head-day {
+  color: var(--accent);
+}
+
+.schedule__hour {
+  padding: var(--s-2);
+  border-right: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-faint);
+  text-align: right;
+  height: 52px;
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.schedule__cell {
+  border-right: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+  height: 52px;
+  transition: background var(--dur-fast);
+  cursor: pointer;
+}
+.schedule__cell:hover {
+  background: var(--surface-hover);
+}
+.schedule__cell--weekend {
+  background: var(--bg-sunk);
+}
+
+.slot {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  border-radius: var(--r-sm);
+  padding: 6px 8px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  transition: transform var(--dur-fast), box-shadow var(--dur-fast);
+}
+.slot:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+  z-index: 3;
+}
+.slot__title {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slot__time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.75;
+  letter-spacing: -0.01em;
+}
+.slot--booked {
+  background: var(--accent-soft);
+  border-color: color-mix(in oklch, var(--accent-soft), var(--accent) 25%);
+  color: var(--accent-fg);
+}
+.slot--pending {
+  background: var(--warn-soft);
+  border-color: color-mix(in oklch, var(--warn-soft), var(--warn) 20%);
+  color: var(--warn);
+}
+.slot--free {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--fg-muted);
+}
+.slot--open {
+  background: var(--info-soft);
+  border-color: color-mix(in oklch, var(--info-soft), var(--info) 20%);
+  color: var(--info);
+}
+.slot--mine {
+  background: var(--accent);
+  color: var(--fg-on-accent);
+  border-color: var(--accent);
+}
+.slot--mine .slot__time { opacity: 0.8; }
+
+/* Legend */
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  flex-wrap: wrap;
+  color: var(--fg-muted);
+  font-size: var(--t-sm);
+}
+.legend__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-xs);
+  margin-right: var(--s-2);
+  vertical-align: -2px;
+  display: inline-block;
+}
+
+/* ——— Stat cards ——— */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s-4);
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.stat__label {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-subtle);
+  font-weight: 600;
+}
+.stat__value {
+  font-family: var(--font-display);
+  font-size: var(--t-3xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.stat__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--t-sm);
+  color: var(--fg-muted);
+}
+.stat__delta--up { color: var(--success); }
+.stat__delta--down { color: var(--danger); }
+
+/* ——— List / rows ——— */
+.list {
+  display: flex;
+  flex-direction: column;
+}
+.list__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background var(--dur-fast);
+}
+.list__row:last-child { border-bottom: 0; }
+.list__row:hover { background: var(--surface-hover); }
+.list__row--interactive { cursor: pointer; }
+
+/* Player row */
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.player-row__name {
+  font-weight: 500;
+  color: var(--fg);
+  font-size: var(--t-md);
+}
+.player-row__meta {
+  font-size: var(--t-sm);
+  color: var(--fg-muted);
+}
+.elo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+.elo-chip__label {
+  color: var(--fg-faint);
+  font-weight: 500;
+}
+
+/* Rank number in leaderboard */
+.rank {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  color: var(--fg-faint);
+  letter-spacing: -0.02em;
+  width: 40px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rank--top {
+  color: var(--accent);
+}
+
+/* ——— Empty state ——— */
+.empty {
+  padding: var(--s-9) var(--s-5);
+  text-align: center;
+  color: var(--fg-muted);
+}
+.empty__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--t-lg);
+  color: var(--fg);
+  margin-bottom: var(--s-2);
+}
+
+/* ——— Toasts / notifications ——— */
+.toast-stack {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--s-3);
+  z-index: 1100;
+  max-width: 360px;
+}
+.toast {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--s-3) var(--s-4);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  gap: var(--s-3);
+  align-items: flex-start;
+  animation: slideUp var(--dur-slow) var(--ease-out);
+}
+.toast__icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--accent);
+}
+.toast__body { min-width: 0; flex: 1; }
+.toast__title {
+  font-weight: 600;
+  font-size: var(--t-sm);
+  margin-bottom: 2px;
+}
+.toast__desc {
+  font-size: var(--t-sm);
+  color: var(--fg-muted);
+  line-height: 1.45;
+}
+
+/* ——— Court swatch (schedule placeholder) ——— */
+.court-preview {
+  aspect-ratio: 2 / 1;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--surface-2) 0 14px,
+      transparent 14px 28px
+    ),
+    var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  position: relative;
+  overflow: hidden;
+  color: var(--fg-faint);
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+}
+.court-preview::after {
+  content: attr(data-label);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--fg-faint);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Booking confirmation card */
+.confirm {
+  padding: var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  align-items: stretch;
+}
+.confirm__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  text-align: center;
+  padding: var(--s-4) 0;
+}
+.confirm__time {
+  font-family: var(--font-display);
+  font-size: var(--t-5xl);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.confirm__date {
+  font-size: var(--t-md);
+  color: var(--fg-muted);
+}
+.confirm__court {
+  font-size: var(--t-sm);
+  color: var(--fg-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+.confirm__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+}
+
+/* Waitlist notification */
+.waitlist-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--info-soft);
+  border: 1px solid color-mix(in oklch, var(--info-soft), var(--info) 20%);
+  border-radius: var(--r-md);
+  color: var(--info);
+  font-size: var(--t-sm);
+}
+
+/* ——— Match card ——— */
+.match {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.match:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.match__vs {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--s-3);
+}
+.match__side {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.match__side--right {
+  justify-content: flex-end;
+  flex-direction: row-reverse;
+}
+.match__divider {
+  font-family: var(--font-mono);
+  color: var(--fg-faint);
+  font-size: var(--t-sm);
+  letter-spacing: 0.2em;
+}
+
+/* ——— Tweaks panel ——— */
+.tweaks-panel {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  width: 280px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--s-4);
+  z-index: 900;
+  font-size: var(--t-sm);
+}
+.tweaks-panel__title {
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+  margin-bottom: var(--s-3);
+}
+.tweaks-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-2) 0;
+  color: var(--fg-muted);
+}
+.tweaks-row + .tweaks-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ——— Onboarding ——— */
+.onboarding {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.onboarding__visual {
+  background: var(--bg-sunk);
+  border-right: 1px solid var(--border-subtle);
+  padding: var(--s-8);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+.onboarding__form {
+  padding: var(--s-8);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+}
+.onboarding__steps {
+  display: flex;
+  gap: var(--s-2);
+  margin-bottom: var(--s-5);
+}
+.onboarding__step-dot {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  flex: 1;
+}
+.onboarding__step-dot--active {
+  background: var(--accent);
+}
+.onboarding__step-dot--done {
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+.choice-card {
+  padding: var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  transition: all var(--dur-fast);
+}
+.choice-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+.choice-card--selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.choice-card__radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  flex-shrink: 0;
+  position: relative;
+  transition: all var(--dur-fast);
+}
+.choice-card--selected .choice-card__radio {
+  border-color: var(--accent);
+}
+.choice-card--selected .choice-card__radio::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.choice-card__title { font-weight: 500; }
+.choice-card__meta { color: var(--fg-muted); font-size: var(--t-sm); }
+
+/* Switch */
+.switch {
+  width: 36px;
+  height: 22px;
+  background: var(--border);
+  border-radius: var(--r-full);
+  position: relative;
+  transition: background var(--dur-fast);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  background: var(--surface);
+  border-radius: 50%;
+  transition: transform var(--dur);
+  box-shadow: var(--shadow-sm);
+}
+.switch[aria-checked="true"] {
+  background: var(--accent);
+}
+.switch[aria-checked="true"]::after {
+  transform: translateX(14px);
+}
+
+/* ——— Velvet Court logo ——— */
+.vlogo {
+  align-self: center;
+  width: 80%;
+  max-width: 420px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-5);
+  color: var(--fg);
+}
+.vlogo__svg {
+  width: 100%;
+  height: auto;
+  max-width: 320px;
+  display: block;
+}
+.vlogo__wordmark {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  font-family: var(--font-display);
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.vlogo__word--bold { font-weight: 700; }
+.vlogo__word {
+  font-weight: 400;
+  color: var(--fg-muted, var(--fg));
+  opacity: 0.75;
+}
+.vlogo__tag {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--fg-muted, var(--fg));
+  opacity: 0.55;
+  font-family: var(--font-mono);
+}
+
+/* Mobile adjustments */
+@media (max-width: 900px) {
+  .onboarding {
+    grid-template-columns: 1fr;
+  }
+  .onboarding__visual {
+    display: none;
+  }
+  .sidebar {
+    position: fixed;
+    left: -280px;
+    top: 0;
+    bottom: 0;
+    width: 280px;
+    z-index: 100;
+    transition: left var(--dur) var(--ease-out);
+  }
+  .sidebar--open {
+    left: 0;
+  }
+  .topbar {
+    padding: var(--s-3) var(--s-4);
+  }
+  .schedule__grid {
+    grid-template-columns: 48px repeat(7, minmax(100px, 1fr));
+  }
+  .confirm__time { font-size: var(--t-4xl); }
+}
+
+/* ——— Header banner — dashboard hero ——— */
+.hero-banner {
+  position: relative;
+  padding: var(--s-7);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(
+      1200px 400px at -10% -40%,
+      var(--accent-soft) 0%,
+      transparent 60%
+    ),
+    var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.hero-banner__eyebrow {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: var(--s-3);
+}
+.hero-banner__title {
+  font-family: var(--font-display);
+  font-size: var(--t-4xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  max-width: 640px;
+  margin: 0;
+}
+
+/* Tiny icon button inline */
+.ibtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  color: var(--fg-muted);
+}
+.ibtn:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+
+/* Progress bar */
+.progress {
+  width: 100%;
+  height: 6px;
+  background: var(--surface-3);
+  border-radius: var(--r-full);
+  overflow: hidden;
+}
+.progress__fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{"theme":"light","lang":"ru","fontSize":13,"density":"cozy"}/*EDITMODE-END*/;
+</script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script>
+// Velvet Court — i18n dictionary (RU/EN)
+
+window.VC_I18N = {
+  ru: {
+    brand: "Velvet Court",
+    nav: {
+      section_player: "Игрок",
+      section_admin: "Администрирование",
+      dashboard: "Главная",
+      schedule: "Расписание",
+      sparring: "Спарринг",
+      rating: "Рейтинг",
+      history: "История матчей",
+      profile: "Профиль",
+      notifications: "Уведомления",
+      admin_court: "Управление кортами",
+      admin_players: "Игроки",
+      admin_clubs: "Клубы",
+      public_view: "Публичный просмотр",
+    },
+    actions: {
+      book: "Забронировать",
+      confirm: "Подтвердить",
+      decline: "Не играю",
+      reschedule: "Перенести",
+      release: "Освободить слот",
+      find_partner: "Найти партнёра",
+      invite: "Пригласить",
+      accept: "Принять",
+      reject: "Отклонить",
+      save: "Сохранить",
+      cancel: "Отменить",
+      next: "Далее",
+      back: "Назад",
+      get_started: "Начать",
+      login: "Войти",
+      signup: "Создать профиль",
+    },
+    dashboard: {
+      hello: "Добрый вечер",
+      subtitle: "У вас одна игра завтра, ещё три ожидают подтверждения",
+      upcoming: "Ближайшие игры",
+      pending: "Требуют подтверждения",
+      suggestions: "Предложения по спаррингу",
+      activity: "Активность за месяц",
+      rating_change: "Изменение рейтинга",
+      view_all: "Посмотреть все",
+      empty_upcoming: "Ничего не запланировано",
+      stats_matches: "Матчи в этом месяце",
+      stats_win_rate: "Процент побед",
+      stats_hours: "Часов на корте",
+      stats_elo: "Рейтинг ELO",
+    },
+    schedule: {
+      title: "Расписание",
+      week: "Неделя",
+      day: "День",
+      list: "Список",
+      today: "Сегодня",
+      court_label: "Корт",
+      legend_mine: "Мои брони",
+      legend_booked: "Занято",
+      legend_free: "Свободно",
+      legend_open: "Открытый слот",
+      legend_pending: "Ожидает",
+      new_booking: "Новая бронь",
+      all_courts: "Все корты",
+    },
+    confirm: {
+      title: "Играете завтра?",
+      body: "Подтвердите тренировку — или освободите слот, мы предложим его другим игрокам.",
+      court: "Корт",
+      release_toast: "Слот освобождён. Оповестим тех, кто ждёт.",
+      confirm_toast: "Игра подтверждена. Напомним за час.",
+      waitlist: "5 игроков в списке ожидания",
+    },
+    sparring: {
+      title: "Поиск спарринг-партнёра",
+      subtitle: "Авто-подбор по уровню ELO и свободному времени",
+      window: "Когда играете",
+      level_range: "Диапазон уровня",
+      preferred_courts: "Предпочитаемые корты",
+      your_level: "Ваш уровень",
+      matches_found: "Подходящие игроки",
+      match_score: "Совпадение",
+      send_invite: "Отправить приглашение",
+    },
+    profile: {
+      title: "Профиль",
+      about: "О себе",
+      preferred_times: "Удобное время",
+      notification_channels: "Каналы уведомлений",
+      push: "Push",
+      email: "Email",
+      telegram: "Telegram",
+      sms: "SMS",
+      confirm_window: "Когда подтверждать брони",
+      evening_before: "Вечер накануне",
+      morning_of: "Утром в день игры",
+      both: "И то и другое",
+      auto_release: "Авто-освобождение слота без подтверждения",
+      open_to_invites: "Готов получать приглашения в свободное время",
+      city: "Город",
+      save_changes: "Сохранить изменения",
+    },
+    rating: {
+      title: "Рейтинг",
+      subtitle: "Обновляется после каждого сыгранного матча",
+      top: "Топ игроков",
+      city_filter: "Город",
+      all_cities: "Все города",
+      matches: "Матчи",
+      win_rate: "Победы",
+      trend: "Тренд",
+      you_are_here: "Ваше место",
+    },
+    days: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
+    days_full: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
+    months: ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"],
+    months_short: ["Янв","Фев","Мар","Апр","Май","Июн","Июл","Авг","Сен","Окт","Ноя","Дек"],
+    cities: {
+      spb: "Санкт-Петербург",
+      msk: "Москва",
+      sgt: "Сургут",
+    },
+    onboarding: {
+      step1_title: "Добро пожаловать в Velvet Court",
+      step1_sub: "Управляйте своим временем на корте и находите партнёров по игре.",
+      step2_title: "Где вы играете?",
+      step2_sub: "Выберите город — мы покажем доступные корты.",
+      step3_title: "Какой ваш уровень?",
+      step3_sub: "Это помогает подобрать подходящих соперников.",
+      step4_title: "Как с вами связываться?",
+      step4_sub: "Выберите каналы, по которым вам удобно получать уведомления.",
+      step5_title: "Когда вы готовы играть?",
+      step5_sub: "Отметьте дни и часы — подскажем освободившиеся слоты.",
+      done_title: "Готово",
+      done_sub: "Velvet Court подстроится под ваш ритм.",
+      level_beginner: "Начинающий",
+      level_intermediate: "Средний",
+      level_advanced: "Продвинутый",
+      level_competitive: "Соревновательный",
+      level_beginner_meta: "ELO ниже 1200 • учусь, играю для удовольствия",
+      level_intermediate_meta: "ELO 1200–1600 • уверенные подачи и удары",
+      level_advanced_meta: "ELO 1600–2000 • регулярные тренировки, турниры",
+      level_competitive_meta: "ELO выше 2000 • тренер, рейтинг",
+    },
+    guest: {
+      title: "Публичный просмотр",
+      subtitle: "Расписание кортов видно всем. Чтобы забронировать — войдите.",
+    },
+    tweaks: {
+      title: "Tweaks",
+      theme: "Тема",
+      density: "Плотность",
+      role: "Роль пользователя",
+      font_size: "Размер шрифта",
+      compact: "Плотный",
+      cozy: "Обычный",
+      player: "Игрок",
+      admin: "Админ",
+      guest: "Гость",
+    },
+    time: {
+      now: "сейчас",
+      in_min: (n) => `через ${n} мин`,
+      hours: (n) => `${n} ч`,
+      ago: "назад",
+      tomorrow: "Завтра",
+      today: "Сегодня",
+      yesterday: "Вчера",
+    },
+  },
+
+  en: {
+    brand: "Velvet Court",
+    nav: {
+      section_player: "Player",
+      section_admin: "Administration",
+      dashboard: "Dashboard",
+      schedule: "Schedule",
+      sparring: "Find a partner",
+      rating: "Rating",
+      history: "Match history",
+      profile: "Profile",
+      notifications: "Notifications",
+      admin_court: "Court management",
+      admin_players: "Players",
+      admin_clubs: "Clubs",
+      public_view: "Public view",
+    },
+    actions: {
+      book: "Book",
+      confirm: "Confirm",
+      decline: "Not playing",
+      reschedule: "Reschedule",
+      release: "Release slot",
+      find_partner: "Find a partner",
+      invite: "Invite",
+      accept: "Accept",
+      reject: "Decline",
+      save: "Save",
+      cancel: "Cancel",
+      next: "Next",
+      back: "Back",
+      get_started: "Get started",
+      login: "Sign in",
+      signup: "Create account",
+    },
+    dashboard: {
+      hello: "Good evening",
+      subtitle: "You have one match tomorrow and three waiting for confirmation",
+      upcoming: "Upcoming matches",
+      pending: "Needs confirmation",
+      suggestions: "Sparring suggestions",
+      activity: "This month",
+      rating_change: "Rating change",
+      view_all: "View all",
+      empty_upcoming: "Nothing scheduled",
+      stats_matches: "Matches this month",
+      stats_win_rate: "Win rate",
+      stats_hours: "Hours on court",
+      stats_elo: "ELO rating",
+    },
+    schedule: {
+      title: "Schedule",
+      week: "Week",
+      day: "Day",
+      list: "List",
+      today: "Today",
+      court_label: "Court",
+      legend_mine: "My bookings",
+      legend_booked: "Booked",
+      legend_free: "Free",
+      legend_open: "Open slot",
+      legend_pending: "Pending",
+      new_booking: "New booking",
+      all_courts: "All courts",
+    },
+    confirm: {
+      title: "Playing tomorrow?",
+      body: "Confirm your session — or release the slot and we'll offer it to someone else.",
+      court: "Court",
+      release_toast: "Slot released. We'll notify the waitlist.",
+      confirm_toast: "Match confirmed. We'll remind you an hour before.",
+      waitlist: "5 players on waitlist",
+    },
+    sparring: {
+      title: "Find a sparring partner",
+      subtitle: "Auto-matched by ELO level and availability",
+      window: "When you play",
+      level_range: "Level range",
+      preferred_courts: "Preferred courts",
+      your_level: "Your level",
+      matches_found: "Best matches",
+      match_score: "Match",
+      send_invite: "Send invite",
+    },
+    profile: {
+      title: "Profile",
+      about: "About",
+      preferred_times: "Preferred times",
+      notification_channels: "Notification channels",
+      push: "Push",
+      email: "Email",
+      telegram: "Telegram",
+      sms: "SMS",
+      confirm_window: "When to confirm bookings",
+      evening_before: "Evening before",
+      morning_of: "Morning of",
+      both: "Both",
+      auto_release: "Auto-release unconfirmed slots",
+      open_to_invites: "Open to invitations during free time",
+      city: "City",
+      save_changes: "Save changes",
+    },
+    rating: {
+      title: "Rating",
+      subtitle: "Updated after every match",
+      top: "Top players",
+      city_filter: "City",
+      all_cities: "All cities",
+      matches: "Matches",
+      win_rate: "Wins",
+      trend: "Trend",
+      you_are_here: "Your position",
+    },
+    days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    days_full: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+    months_short: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+    cities: {
+      spb: "Saint Petersburg",
+      msk: "Moscow",
+      sgt: "Surgut",
+    },
+    onboarding: {
+      step1_title: "Welcome to Velvet Court",
+      step1_sub: "Manage your court time and meet great sparring partners.",
+      step2_title: "Where do you play?",
+      step2_sub: "Pick a city — we'll show nearby courts.",
+      step3_title: "What's your level?",
+      step3_sub: "We use this to suggest evenly matched opponents.",
+      step4_title: "How should we reach you?",
+      step4_sub: "Pick the channels you actually check.",
+      step5_title: "When are you free to play?",
+      step5_sub: "Mark your days and hours — we'll alert you when slots open.",
+      done_title: "All set",
+      done_sub: "Velvet Court will fit around your rhythm.",
+      level_beginner: "Beginner",
+      level_intermediate: "Intermediate",
+      level_advanced: "Advanced",
+      level_competitive: "Competitive",
+      level_beginner_meta: "ELO below 1200 • learning, playing for fun",
+      level_intermediate_meta: "ELO 1200–1600 • consistent strokes",
+      level_advanced_meta: "ELO 1600–2000 • regular play, local events",
+      level_competitive_meta: "ELO 2000+ • coach / ranked player",
+    },
+    guest: {
+      title: "Public view",
+      subtitle: "Court schedules are visible to everyone. Sign in to book.",
+    },
+    tweaks: {
+      title: "Tweaks",
+      theme: "Theme",
+      density: "Density",
+      role: "Viewing as",
+      font_size: "Font size",
+      compact: "Compact",
+      cozy: "Cozy",
+      player: "Player",
+      admin: "Admin",
+      guest: "Guest",
+    },
+    time: {
+      now: "now",
+      in_min: (n) => `in ${n} min`,
+      hours: (n) => `${n}h`,
+      ago: "ago",
+      tomorrow: "Tomorrow",
+      today: "Today",
+      yesterday: "Yesterday",
+    },
+  },
+};
+
+// Velvet Court — mock data store
+
+(function () {
+  const CITIES = {
+    spb: { id: "spb", key: "spb" },
+    msk: { id: "msk", key: "msk" },
+    sgt: { id: "sgt", key: "sgt" },
+  };
+
+  const CLUBS = [
+    { id: "clb-neva", city: "spb", name: "Нева Теннис", nameEn: "Neva Tennis", courts: 2 },
+    { id: "clb-dvortsovaya", city: "spb", name: "Дворцовый клуб", nameEn: "Palace Club", courts: 3 },
+    { id: "clb-msk-arena", city: "msk", name: "Москва Арена", nameEn: "Moscow Arena", courts: 4 },
+    { id: "clb-sgt-olymp", city: "sgt", name: "Олимп Сургут", nameEn: "Olymp Surgut", courts: 1 },
+  ];
+
+  const COURTS = [
+    { id: "crt-neva-1", clubId: "clb-neva", name: "Корт № 1", nameEn: "Court 1", surface: "hard", indoor: true },
+    { id: "crt-neva-2", clubId: "clb-neva", name: "Корт № 2", nameEn: "Court 2", surface: "hard", indoor: false },
+    { id: "crt-dv-1", clubId: "clb-dvortsovaya", name: "Центральный", nameEn: "Central", surface: "clay", indoor: false },
+    { id: "crt-dv-2", clubId: "clb-dvortsovaya", name: "Тренировочный", nameEn: "Practice", surface: "hard", indoor: true },
+    { id: "crt-dv-3", clubId: "clb-dvortsovaya", name: "Детский", nameEn: "Junior", surface: "hard", indoor: true },
+    { id: "crt-msk-1", clubId: "clb-msk-arena", name: "Арена 1", nameEn: "Arena 1", surface: "hard", indoor: true },
+    { id: "crt-msk-2", clubId: "clb-msk-arena", name: "Арена 2", nameEn: "Arena 2", surface: "clay", indoor: false },
+    { id: "crt-sgt-1", clubId: "clb-sgt-olymp", name: "Олимп", nameEn: "Olymp", surface: "hard", indoor: true },
+  ];
+
+  const PLAYERS = [
+    { id: "p-you",  name: "Вы",            nameEn: "You",            city: "spb", elo: 1485, matches: 34, wins: 19, trend: +24, initials: "ВЫ" },
+    { id: "p-amir", name: "Амир Валиев",   nameEn: "Amir Valiev",    city: "spb", elo: 1612, matches: 58, wins: 36, trend: +12, initials: "АВ" },
+    { id: "p-lena", name: "Елена Соколова",nameEn: "Elena Sokolova", city: "spb", elo: 1549, matches: 47, wins: 28, trend:  +6, initials: "ЕС" },
+    { id: "p-kir",  name: "Кирилл Зайцев", nameEn: "Kirill Zaytsev", city: "msk", elo: 1701, matches: 82, wins: 54, trend: +18, initials: "КЗ" },
+    { id: "p-nina", name: "Нина Горская",  nameEn: "Nina Gorskaya",  city: "spb", elo: 1428, matches: 29, wins: 15, trend:  -4, initials: "НГ" },
+    { id: "p-oleg", name: "Олег Белов",    nameEn: "Oleg Belov",     city: "sgt", elo: 1498, matches: 41, wins: 22, trend:  +8, initials: "ОБ" },
+    { id: "p-maya", name: "Майя Краснова", nameEn: "Maya Krasnova",  city: "msk", elo: 1855, matches: 96, wins: 68, trend: +32, initials: "МК" },
+    { id: "p-dima", name: "Дмитрий Юрьев", nameEn: "Dmitry Yuryev",  city: "spb", elo: 1320, matches: 22, wins: 10, trend:  -2, initials: "ДЮ" },
+    { id: "p-vera", name: "Вера Лин",      nameEn: "Vera Lin",       city: "spb", elo: 1476, matches: 31, wins: 16, trend: +14, initials: "ВЛ" },
+    { id: "p-tim",  name: "Тимур Агаев",   nameEn: "Timur Agaev",    city: "msk", elo: 1630, matches: 67, wins: 41, trend:  -8, initials: "ТА" },
+    { id: "p-sasha",name: "Саша Полякова", nameEn: "Sasha Polyakova",city: "spb", elo: 1540, matches: 44, wins: 27, trend: +10, initials: "СП" },
+    { id: "p-igor", name: "Игорь Ким",     nameEn: "Igor Kim",       city: "sgt", elo: 1392, matches: 26, wins: 12, trend:  +4, initials: "ИК" },
+  ];
+
+  // Slot states: free | booked | mine | pending | open
+  // Generate a week of slots for primary court (crt-neva-1) starting Monday of current week
+  function startOfWeek(d) {
+    const date = new Date(d);
+    const day = (date.getDay() + 6) % 7; // Monday=0
+    date.setDate(date.getDate() - day);
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }
+
+  function iso(date) {
+    return date.toISOString();
+  }
+
+  function buildWeekSlots(courtId, weekStart) {
+    const slots = [];
+    // tennis hours typical 07:00 - 22:00
+    const hours = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+    // pre-defined patterns per day index (0 Mon..6 Sun)
+    const patterns = {
+      0: { mine: [8, 19], booked: [9, 10, 11, 14, 17, 18, 20], pending: [7], open: [15] },
+      1: { mine: [], booked: [9, 10, 17, 18, 19, 20, 21], pending: [19], open: [12, 15] },
+      2: { mine: [19], booked: [8, 9, 10, 11, 14, 16, 18, 20, 21], pending: [], open: [17] },
+      3: { mine: [7], booked: [9, 10, 17, 18, 19, 20], pending: [], open: [12, 15, 16] },
+      4: { mine: [18], booked: [8, 9, 10, 11, 14, 17, 19, 20, 21], pending: [11], open: [15] },
+      5: { mine: [], booked: [10, 11, 12, 14, 16, 17, 19, 20, 21], pending: [], open: [8, 9, 15, 18] },
+      6: { mine: [11], booked: [10, 12, 13, 14, 15, 16, 17, 18, 19, 20], pending: [], open: [9] },
+    };
+
+    for (let d = 0; d < 7; d++) {
+      const pattern = patterns[d];
+      for (const h of hours) {
+        const start = new Date(weekStart);
+        start.setDate(start.getDate() + d);
+        start.setHours(h, 0, 0, 0);
+        const end = new Date(start);
+        end.setHours(h + 1);
+        let state = "free";
+        let player = null;
+        let opponent = null;
+        if (pattern.mine.includes(h)) {
+          state = "mine";
+          opponent = ["p-amir", "p-lena", "p-sasha", "p-nina"][h % 4];
+        } else if (pattern.pending.includes(h)) {
+          state = "pending";
+          opponent = "p-vera";
+        } else if (pattern.open.includes(h)) {
+          state = "open";
+          player = ["p-dima", "p-oleg", "p-igor"][h % 3];
+        } else if (pattern.booked.includes(h)) {
+          state = "booked";
+          const ids = PLAYERS.map((p) => p.id).filter((id) => id !== "p-you");
+          player = ids[(h + d) % ids.length];
+          opponent = ids[(h + d + 3) % ids.length];
+        }
+        slots.push({
+          id: `${courtId}-${d}-${h}`,
+          courtId,
+          start: iso(start),
+          end: iso(end),
+          dayIdx: d,
+          hour: h,
+          state,
+          player,
+          opponent,
+        });
+      }
+    }
+    return slots;
+  }
+
+  const weekStart = startOfWeek(new Date());
+  const SLOTS_BY_COURT = {};
+  for (const court of COURTS) {
+    SLOTS_BY_COURT[court.id] = buildWeekSlots(court.id, weekStart);
+  }
+
+  // Recent match history
+  const MATCHES = [
+    { id: "m-1", oppId: "p-amir", won: false, score: "4–6, 5–7", elo_delta: -14, date: "2 дня назад", dateEn: "2 days ago" },
+    { id: "m-2", oppId: "p-lena", won: true,  score: "6–3, 6–4", elo_delta: +12, date: "4 дня назад", dateEn: "4 days ago" },
+    { id: "m-3", oppId: "p-dima", won: true,  score: "6–2, 6–1", elo_delta:  +6, date: "неделю назад", dateEn: "1 week ago" },
+    { id: "m-4", oppId: "p-nina", won: false, score: "5–7, 6–4, 4–6", elo_delta: -8, date: "10 дней назад", dateEn: "10 days ago" },
+    { id: "m-5", oppId: "p-vera", won: true,  score: "6–4, 7–5", elo_delta: +10, date: "2 недели назад", dateEn: "2 weeks ago" },
+  ];
+
+  const WAITLIST_PLAYERS = ["p-dima", "p-oleg", "p-igor", "p-nina", "p-vera"];
+
+  // Sparring suggestions — pre-computed matches
+  const SPARRING_MATCHES = [
+    { playerId: "p-sasha", score: 96, available: ["Вт 19:00", "Чт 20:00", "Сб 11:00"], availableEn: ["Tue 7pm", "Thu 8pm", "Sat 11am"], court: "crt-neva-1" },
+    { playerId: "p-vera",  score: 92, available: ["Ср 18:00", "Пт 19:00"],                availableEn: ["Wed 6pm", "Fri 7pm"],             court: "crt-neva-1" },
+    { playerId: "p-lena",  score: 87, available: ["Чт 19:00"],                             availableEn: ["Thu 7pm"],                         court: "crt-dv-1" },
+    { playerId: "p-amir",  score: 78, available: ["Вт 20:00", "Сб 10:00"],                 availableEn: ["Tue 8pm", "Sat 10am"],             court: "crt-neva-2" },
+  ];
+
+  window.VC_DATA = {
+    CITIES,
+    CLUBS,
+    COURTS,
+    PLAYERS,
+    SLOTS_BY_COURT,
+    MATCHES,
+    WAITLIST_PLAYERS,
+    SPARRING_MATCHES,
+    weekStart,
+    helpers: {
+      startOfWeek,
+      getPlayer: (id) => PLAYERS.find((p) => p.id === id),
+      getCourt: (id) => COURTS.find((c) => c.id === id),
+      getClub: (id) => CLUBS.find((c) => c.id === id),
+    },
+  };
+})();
+
+</script>
+<script type="text/babel" data-presets="react">
+// Velvet Court — shared hooks, helpers, icons
+
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+// ——— Store / router ———————————————————————————————————————————————
+
+function useHashRoute() {
+  const [hash, setHash] = useState(() => window.location.hash.slice(1) || "/onboarding");
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash.slice(1) || "/onboarding");
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const navigate = useCallback((to) => {
+    window.location.hash = to;
+  }, []);
+  return [hash, navigate];
+}
+
+function useLocalState(key, initial) {
+  const [v, setV] = useState(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) return JSON.parse(raw);
+    } catch (e) {}
+    return initial;
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(v));
+    } catch (e) {}
+  }, [key, v]);
+  return [v, setV];
+}
+
+// ——— i18n context ———————————————————————————————————————————————
+const I18nContext = React.createContext({ lang: "ru", t: window.VC_I18N.ru });
+
+function useT() {
+  return React.useContext(I18nContext);
+}
+
+// ——— Icons (lucide-style strokes, inline SVG) —————————————————————
+const Icon = ({ name, size = 18, stroke = 1.75, className, style }) => {
+  const props = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: stroke,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className,
+    style,
+  };
+  switch (name) {
+    case "home":      return <svg {...props}><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/></svg>;
+    case "calendar":  return <svg {...props}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>;
+    case "users":     return <svg {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+    case "trophy":    return <svg {...props}><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>;
+    case "user":      return <svg {...props}><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>;
+    case "bell":      return <svg {...props}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>;
+    case "settings":  return <svg {...props}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>;
+    case "sparring":  return <svg {...props}><path d="M5 17l6-6M13 7l6-6M3 21l6-6M15 9l6 6M9 11l4 4"/></svg>;
+    case "history":   return <svg {...props}><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>;
+    case "map":       return <svg {...props}><path d="M9 3 3 5v16l6-2 6 2 6-2V3l-6 2-6-2Z"/><path d="M9 3v16M15 5v16"/></svg>;
+    case "building":  return <svg {...props}><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h.01M15 8h.01M9 12h.01M15 12h.01M9 16h.01M15 16h.01"/></svg>;
+    case "eye":       return <svg {...props}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>;
+    case "check":     return <svg {...props}><path d="M20 6 9 17l-5-5"/></svg>;
+    case "x":         return <svg {...props}><path d="M18 6 6 18M6 6l12 12"/></svg>;
+    case "plus":      return <svg {...props}><path d="M12 5v14M5 12h14"/></svg>;
+    case "minus":     return <svg {...props}><path d="M5 12h14"/></svg>;
+    case "chevLeft":  return <svg {...props}><path d="m15 18-6-6 6-6"/></svg>;
+    case "chevRight": return <svg {...props}><path d="m9 18 6-6-6-6"/></svg>;
+    case "chevDown":  return <svg {...props}><path d="m6 9 6 6 6-6"/></svg>;
+    case "arrowRight":return <svg {...props}><path d="M5 12h14M13 5l7 7-7 7"/></svg>;
+    case "arrowUp":   return <svg {...props}><path d="M12 19V5M5 12l7-7 7 7"/></svg>;
+    case "arrowDown": return <svg {...props}><path d="M12 5v14M5 12l7 7 7-7"/></svg>;
+    case "trendUp":   return <svg {...props}><path d="m23 6-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>;
+    case "trendDown": return <svg {...props}><path d="m23 18-9.5-9.5-5 5L1 6"/><path d="M17 18h6v-6"/></svg>;
+    case "clock":     return <svg {...props}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>;
+    case "zap":       return <svg {...props}><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z"/></svg>;
+    case "mail":      return <svg {...props}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>;
+    case "phone":     return <svg {...props}><path d="M22 16.92V20a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3.09a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.36a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>;
+    case "send":      return <svg {...props}><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>;
+    case "search":    return <svg {...props}><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>;
+    case "sliders":   return <svg {...props}><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>;
+    case "menu":      return <svg {...props}><path d="M3 6h18M3 12h18M3 18h18"/></svg>;
+    case "moon":      return <svg {...props}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>;
+    case "sun":       return <svg {...props}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>;
+    case "tennis":    return <svg {...props}><circle cx="12" cy="12" r="9"/><path d="M3.5 7.5c3 1.5 5 4 5 7 0 3-2 5.5-5 7M20.5 7.5c-3 1.5-5 4-5 7 0 3 2 5.5 5 7"/></svg>;
+    case "sparkles":  return <svg {...props}><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2 2M16.5 16.5l2 2M5.5 18.5l2-2M16.5 7.5l2-2"/></svg>;
+    case "target":    return <svg {...props}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>;
+    default: return null;
+  }
+};
+
+// ——— Helpers ———————————————————————————————————————————————
+function formatTime(h) {
+  return `${String(h).padStart(2, "0")}:00`;
+}
+
+function dateForDayIdx(weekStart, dayIdx) {
+  const d = new Date(weekStart);
+  d.setDate(d.getDate() + dayIdx);
+  return d;
+}
+
+function dayLabel(date, lang) {
+  const t = window.VC_I18N[lang];
+  const dow = (date.getDay() + 6) % 7; // 0=Mon
+  return t.days[(dow + 1) % 7]; // mapping days array (starts Sun)
+}
+
+function shortDate(date, lang) {
+  const t = window.VC_I18N[lang];
+  return `${date.getDate()} ${t.months_short[date.getMonth()]}`;
+}
+
+function isToday(date) {
+  const t = new Date();
+  return date.toDateString() === t.toDateString();
+}
+
+function isTomorrow(date) {
+  const t = new Date();
+  t.setDate(t.getDate() + 1);
+  return date.toDateString() === t.toDateString();
+}
+
+function playerName(player, lang) {
+  if (!player) return "";
+  return lang === "en" ? player.nameEn : player.name;
+}
+
+function courtName(court, lang) {
+  if (!court) return "";
+  return lang === "en" ? court.nameEn : court.name;
+}
+
+function clubName(club, lang) {
+  if (!club) return "";
+  return lang === "en" ? club.nameEn : club.name;
+}
+
+function cityLabel(cityId, t) {
+  return t.cities[cityId] || cityId;
+}
+
+Object.assign(window, {
+  useHashRoute,
+  useLocalState,
+  useT,
+  I18nContext,
+  Icon,
+  formatTime,
+  dateForDayIdx,
+  dayLabel,
+  shortDate,
+  isToday,
+  isTomorrow,
+  playerName,
+  courtName,
+  clubName,
+  cityLabel,
+});
+
+// Velvet Court — App shell (Sidebar, Topbar, Layout)
+
+const { useState: useStateShell } = React;
+
+function Sidebar({ route, navigate, role, setRole, openMobile }) {
+  const { t, lang } = useT();
+  const playerNav = [
+    { to: "/dashboard", icon: "home", label: t.nav.dashboard },
+    { to: "/schedule",  icon: "calendar", label: t.nav.schedule },
+    { to: "/sparring",  icon: "sparring", label: t.nav.sparring, badge: 4 },
+    { to: "/rating",    icon: "trophy", label: t.nav.rating },
+    { to: "/history",   icon: "history", label: t.nav.history },
+  ];
+  const settingsNav = [
+    { to: "/profile", icon: "user", label: t.nav.profile },
+    { to: "/notifications", icon: "bell", label: t.nav.notifications },
+  ];
+  const adminNav = [
+    { to: "/admin/court", icon: "calendar", label: t.nav.admin_court },
+    { to: "/admin/players", icon: "users", label: t.nav.admin_players },
+    { to: "/admin/clubs", icon: "building", label: t.nav.admin_clubs },
+  ];
+  const guestNav = [
+    { to: "/schedule",  icon: "calendar", label: t.nav.schedule },
+    { to: "/rating",    icon: "trophy", label: t.nav.rating },
+  ];
+
+  const you = window.VC_DATA.helpers.getPlayer("p-you");
+
+  return (
+    <aside className={"sidebar " + (openMobile ? "sidebar--open" : "")}>
+      <div className="sidebar__brand">
+        <div className="brand-mark">V</div>
+        <div className="brand-name">{t.brand}</div>
+      </div>
+
+      {role === "guest" ? (
+        <div className="sidebar__section">
+          {guestNav.map((n) => (
+            <NavLink key={n.to} {...n} route={route} navigate={navigate} />
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="sidebar__section">
+            <div className="sidebar__section-title">{t.nav.section_player}</div>
+            {playerNav.map((n) => (
+              <NavLink key={n.to} {...n} route={route} navigate={navigate} />
+            ))}
+          </div>
+          <div className="sidebar__section">
+            <div className="sidebar__section-title">{t.nav.section_admin === t.nav.section_player ? "" : "Settings"}</div>
+            {settingsNav.map((n) => (
+              <NavLink key={n.to} {...n} route={route} navigate={navigate} />
+            ))}
+          </div>
+          {role === "admin" && (
+            <div className="sidebar__section">
+              <div className="sidebar__section-title">{t.nav.section_admin}</div>
+              {adminNav.map((n) => (
+                <NavLink key={n.to} {...n} route={route} navigate={navigate} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="sidebar__footer">
+        {role !== "guest" ? (
+          <div className="row gap-3 ai-center" style={{padding: "8px 12px"}}>
+            <div className="avatar">{you.initials}</div>
+            <div className="grow" style={{minWidth: 0}}>
+              <div className="fw-5" style={{fontSize:"var(--t-sm)"}}>{playerName(you, lang)}</div>
+              <div className="tc-subtle fs-xs mono">ELO {you.elo}</div>
+            </div>
+            <button className="btn btn--icon" title={t.nav.profile}
+              onClick={() => navigate("/profile")}>
+              <Icon name="settings" size={16}/>
+            </button>
+          </div>
+        ) : (
+          <div style={{padding: "0 4px"}}>
+            <button className="btn btn--primary" style={{width:"100%"}}
+              onClick={() => navigate("/onboarding")}>{t.actions.signup}</button>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function NavLink({ to, icon, label, badge, route, navigate }) {
+  const current = route === to || route.startsWith(to + "/");
+  return (
+    <a
+      className="nav-item"
+      aria-current={current ? "page" : undefined}
+      onClick={(e) => { e.preventDefault(); navigate(to); }}
+      href={"#" + to}
+    >
+      <Icon name={icon} size={17} className="nav-item__icon"/>
+      <span>{label}</span>
+      {badge ? <span className="nav-item__badge">{badge}</span> : null}
+    </a>
+  );
+}
+
+function Topbar({ crumbs, right, onMenuClick }) {
+  return (
+    <div className="topbar">
+      <div className="row gap-3 ai-center">
+        <button className="btn btn--icon mobile-only" onClick={onMenuClick} aria-label="menu"
+          style={{display: "none"}}
+          data-mobile-menu>
+          <Icon name="menu" size={18}/>
+        </button>
+        <div className="topbar__crumbs">
+          {crumbs.map((c, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && <Icon name="chevRight" size={14} style={{opacity:.4}}/>}
+              {i === crumbs.length - 1 ? <b>{c}</b> : <span>{c}</span>}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+      <div className="topbar__actions">{right}</div>
+    </div>
+  );
+}
+
+function LangToggle({ lang, setLang }) {
+  return (
+    <div className="micro-toggle" role="tablist" aria-label="language">
+      <button className="micro-toggle__btn" aria-selected={lang === "ru"} onClick={() => setLang("ru")}>RU</button>
+      <button className="micro-toggle__btn" aria-selected={lang === "en"} onClick={() => setLang("en")}>EN</button>
+    </div>
+  );
+}
+
+function ThemeToggle({ theme, setTheme }) {
+  return (
+    <button
+      className="btn btn--icon"
+      onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+      aria-label="theme"
+      title={theme === "light" ? "Dark mode" : "Light mode"}
+    >
+      <Icon name={theme === "light" ? "moon" : "sun"} size={16}/>
+    </button>
+  );
+}
+
+Object.assign(window, { Sidebar, Topbar, LangToggle, ThemeToggle, NavLink });
+
+// Velvet Court — Onboarding flow (5 steps)
+
+function Onboarding({ navigate }) {
+  const { t, lang } = useT();
+  const [step, setStep] = useStateShell(0);
+  const [authMode, setAuthMode] = useStateShell("signup"); // signup | login
+  const [auth, setAuth] = useStateShell({
+    // login
+    loginId: "",
+    loginPassword: "",
+    // signup
+    email: "",
+    nickname: "",
+    birthDate: "",
+    gender: "",
+    password: "",
+    passwordConfirm: "",
+    agree: true,
+  });
+  const [showPwd, setShowPwd] = useStateShell(false);
+  const [data, setData] = useStateShell({
+    city: "spb",
+    level: "intermediate",
+    channels: { push: true, email: true, telegram: false, sms: false },
+    times: { mornings: false, afternoons: false, evenings: true, weekends: true },
+  });
+
+  const authTitle = (lang === "ru"
+    ? (authMode === "login" ? "Войдите в аккаунт" : "Создайте аккаунт")
+    : (authMode === "login" ? "Sign in to your account" : "Create your account"));
+  const authSub = (lang === "ru"
+    ? (authMode === "login"
+        ? "Используйте почту или ник, который вы указали при регистрации."
+        : "Пара минут — и настроим расписание под вас.")
+    : (authMode === "login"
+        ? "Use the email or nickname you signed up with."
+        : "A couple of minutes — we'll tailor the schedule to you."));
+
+  const steps = [
+    { title: t.onboarding.step1_title, sub: t.onboarding.step1_sub },
+    { title: authTitle, sub: authSub },
+    { title: t.onboarding.step2_title, sub: t.onboarding.step2_sub },
+    { title: t.onboarding.step3_title, sub: t.onboarding.step3_sub },
+    { title: t.onboarding.step4_title, sub: t.onboarding.step4_sub },
+    { title: t.onboarding.step5_title, sub: t.onboarding.step5_sub },
+    { title: t.onboarding.done_title, sub: t.onboarding.done_sub },
+  ];
+
+  const totalSteps = steps.length - 1; // exclude "done" from the numbered count
+  const isLast = step === steps.length - 1;
+  const isWelcome = step === 0;
+  const isAuth = step === 1;
+
+  // Validation for Auth step — controls next button enabled/disabled
+  const emailOk = /^\S+@\S+\.\S+$/.test(auth.email);
+  const nickOk = auth.nickname.trim().length >= 3;
+  const pwdOk = auth.password.length >= 8;
+  const pwdMatch = auth.password === auth.passwordConfirm;
+  const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(auth.birthDate);
+  const canSignup = emailOk && nickOk && pwdOk && pwdMatch && dateOk && auth.agree;
+  const canLogin  = auth.loginId.trim().length > 2 && auth.loginPassword.length >= 6;
+  const authValid = authMode === "signup" ? canSignup : canLogin;
+
+  return (
+    <div className="onboarding anim-fade">
+      <div className="onboarding__visual">
+        <div className="row gap-3 ai-center">
+          <div className="brand-name">{t.brand}</div>
+        </div>
+
+        <VelvetLogo/>
+
+        <div className="stack gap-2" style={{maxWidth: 380}}>
+          <div className="tc-muted fs-sm">
+            {lang === "ru"
+              ? "Дипломный проект · Разработка веб-приложения для управления расписанием спортивных объектов"
+              : "Thesis project · Web app for sports facility scheduling and player coordination"}
+          </div>
+        </div>
+      </div>
+
+      <div className="onboarding__form">
+        <div className="onboarding__steps">
+          {steps.map((_, i) => (
+            <div key={i}
+              className={
+                "onboarding__step-dot " +
+                (i === step ? "onboarding__step-dot--active" :
+                 i < step   ? "onboarding__step-dot--done" : "")
+              }/>
+          ))}
+        </div>
+
+        <div className="page-eyebrow">
+          {lang === "ru" ? `Шаг ${Math.min(step+1, totalSteps)} из ${totalSteps}` : `Step ${Math.min(step+1, totalSteps)} of ${totalSteps}`}
+        </div>
+        <h1 className="page-title" style={{fontSize:"var(--t-4xl)"}}>{steps[step].title}</h1>
+        <p className="tc-muted mt-3" style={{fontSize:"var(--t-lg)", maxWidth: 460}}>{steps[step].sub}</p>
+
+        <div className="mt-6" style={{minHeight: 300}}>
+          {step === 0 && (
+            <div className="stack gap-4">
+              <Bullet icon="calendar" title={lang === "ru" ? "Умное подтверждение брони" : "Smart booking confirmation"}
+                desc={lang === "ru" ? "Напомним накануне или утром — подтвердите или освободите слот одним касанием." : "We'll nudge you before the session and release unconfirmed slots automatically."}/>
+              <Bullet icon="sparring" title={lang === "ru" ? "Поиск партнёра по уровню" : "Sparring matched by level"}
+                desc={lang === "ru" ? "Авто-матчинг по ELO и удобному времени." : "Auto-match by ELO and your free hours."}/>
+              <Bullet icon="trophy" title={lang === "ru" ? "Рейтинг, который обновляется" : "Rating that keeps score"}
+                desc={lang === "ru" ? "Результаты матчей автоматически меняют ELO." : "Your ELO updates after every logged match."}/>
+            </div>
+          )}
+
+          {step === 1 && (
+            <div className="stack gap-4">
+              <div className="segmented" role="tablist" style={{alignSelf:"flex-start"}}>
+                <button className="segmented__item"
+                  aria-selected={authMode === "signup"}
+                  onClick={() => setAuthMode("signup")}>
+                  {lang === "ru" ? "Регистрация" : "Sign up"}
+                </button>
+                <button className="segmented__item"
+                  aria-selected={authMode === "login"}
+                  onClick={() => setAuthMode("login")}>
+                  {lang === "ru" ? "Вход" : "Sign in"}
+                </button>
+              </div>
+
+              {authMode === "login" ? (
+                <div className="stack gap-4">
+                  <div className="field">
+                    <label className="label">{lang === "ru" ? "Email или ник" : "Email or nickname"}</label>
+                    <input className="input" type="text" autoComplete="username"
+                      value={auth.loginId}
+                      onChange={(e) => setAuth({...auth, loginId: e.target.value})}
+                      placeholder={lang === "ru" ? "например, alex@mail.ru" : "e.g. alex@mail.com"}/>
+                  </div>
+                  <div className="field">
+                    <div className="row jc-between ai-center" style={{marginBottom:"var(--s-2)"}}>
+                      <label className="label" style={{margin:0}}>{lang === "ru" ? "Пароль" : "Password"}</label>
+                      <a style={{color:"var(--accent)", cursor:"pointer", fontSize:"var(--t-sm)"}}
+                        onClick={(e) => e.preventDefault()}>
+                        {lang === "ru" ? "Забыли пароль?" : "Forgot password?"}
+                      </a>
+                    </div>
+                    <div style={{position:"relative"}}>
+                      <input className="input" type={showPwd ? "text" : "password"} autoComplete="current-password"
+                        value={auth.loginPassword}
+                        onChange={(e) => setAuth({...auth, loginPassword: e.target.value})}
+                        placeholder="••••••••"
+                        style={{paddingRight: 40}}/>
+                      <button type="button" className="btn btn--icon"
+                        onClick={() => setShowPwd(!showPwd)}
+                        style={{position:"absolute", right:4, top:4, height:32, width:32}}
+                        aria-label="toggle password">
+                        <Icon name="eye" size={15}/>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="tc-subtle fs-sm">
+                    {lang === "ru" ? "Нет аккаунта? " : "No account yet? "}
+                    <a style={{color:"var(--accent)", cursor:"pointer"}}
+                      onClick={(e) => {e.preventDefault(); setAuthMode("signup");}}>
+                      {lang === "ru" ? "Создайте профиль" : "Create one"}
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div className="stack gap-4">
+                  <div className="field">
+                    <label className="label">Email</label>
+                    <input className="input" type="email" autoComplete="email"
+                      value={auth.email}
+                      onChange={(e) => setAuth({...auth, email: e.target.value})}
+                      placeholder="you@velvet.court"/>
+                    {auth.email && !emailOk && (
+                      <div className="tc-danger fs-xs mt-2">
+                        {lang === "ru" ? "Проверьте формат почты" : "Check email format"}
+                      </div>
+                    )}
+                  </div>
+                  <div className="field">
+                    <label className="label">{lang === "ru" ? "Ник" : "Nickname"}</label>
+                    <input className="input" type="text" autoComplete="username"
+                      value={auth.nickname}
+                      onChange={(e) => setAuth({...auth, nickname: e.target.value})}
+                      placeholder={lang === "ru" ? "Как к вам обращаться" : "How should we call you"}/>
+                    <div className="tc-subtle fs-xs mt-2">
+                      {lang === "ru" ? "Минимум 3 символа, виден другим игрокам." : "At least 3 characters, visible to other players."}
+                    </div>
+                  </div>
+                  <div className="row gap-3" style={{gridTemplateColumns:"1fr 1fr", display:"grid"}}>
+                    <div className="field" style={{marginTop:0}}>
+                      <label className="label">{lang === "ru" ? "Дата рождения" : "Date of birth"}</label>
+                      <input className="input" type="date"
+                        value={auth.birthDate}
+                        onChange={(e) => setAuth({...auth, birthDate: e.target.value})}
+                        max="2015-12-31" min="1930-01-01"/>
+                    </div>
+                    <div className="field" style={{marginTop:0}}>
+                      <label className="label">{lang === "ru" ? "Пол (необязательно)" : "Gender (optional)"}</label>
+                      <select className="select"
+                        value={auth.gender}
+                        onChange={(e) => setAuth({...auth, gender: e.target.value})}>
+                        <option value="">{lang === "ru" ? "Не указан" : "Not specified"}</option>
+                        <option value="f">{lang === "ru" ? "Женский" : "Female"}</option>
+                        <option value="m">{lang === "ru" ? "Мужской" : "Male"}</option>
+                        <option value="x">{lang === "ru" ? "Другое" : "Other"}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label className="label">{lang === "ru" ? "Пароль" : "Password"}</label>
+                    <div style={{position:"relative"}}>
+                      <input className="input" type={showPwd ? "text" : "password"} autoComplete="new-password"
+                        value={auth.password}
+                        onChange={(e) => setAuth({...auth, password: e.target.value})}
+                        placeholder={lang === "ru" ? "Минимум 8 символов" : "At least 8 characters"}
+                        style={{paddingRight: 40}}/>
+                      <button type="button" className="btn btn--icon"
+                        onClick={() => setShowPwd(!showPwd)}
+                        style={{position:"absolute", right:4, top:4, height:32, width:32}}
+                        aria-label="toggle password">
+                        <Icon name="eye" size={15}/>
+                      </button>
+                    </div>
+                    {auth.password && (
+                      <div className="row gap-2 ai-center mt-2">
+                        <div className="progress" style={{flex:1, height:4}}>
+                          <div className="progress__fill" style={{
+                            width: `${Math.min(100, auth.password.length * 10)}%`,
+                            background: pwdOk ? "var(--success)" : "var(--warn)"
+                          }}/>
+                        </div>
+                        <span className="fs-xs tc-subtle">
+                          {pwdOk
+                            ? (lang === "ru" ? "надёжный" : "strong")
+                            : (lang === "ru" ? "слабый" : "weak")}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="field">
+                    <label className="label">{lang === "ru" ? "Повторите пароль" : "Confirm password"}</label>
+                    <input className="input" type={showPwd ? "text" : "password"} autoComplete="new-password"
+                      value={auth.passwordConfirm}
+                      onChange={(e) => setAuth({...auth, passwordConfirm: e.target.value})}
+                      placeholder="••••••••"/>
+                    {auth.passwordConfirm && !pwdMatch && (
+                      <div className="tc-danger fs-xs mt-2">
+                        {lang === "ru" ? "Пароли не совпадают" : "Passwords don't match"}
+                      </div>
+                    )}
+                  </div>
+
+                  <label className="row gap-3 ai-start" style={{cursor:"pointer", userSelect:"none"}}>
+                    <span
+                      role="checkbox"
+                      aria-checked={auth.agree}
+                      onClick={() => setAuth({...auth, agree: !auth.agree})}
+                      style={{
+                        width: 18, height: 18, flexShrink: 0, marginTop: 2,
+                        borderRadius: "var(--r-xs)",
+                        border: "1.5px solid " + (auth.agree ? "var(--accent)" : "var(--border-strong)"),
+                        background: auth.agree ? "var(--accent)" : "transparent",
+                        display: "inline-flex", alignItems: "center", justifyContent: "center",
+                        color: "var(--fg-on-accent)", transition: "all var(--dur-fast)"
+                      }}>
+                      {auth.agree && <Icon name="check" size={12} stroke={3}/>}
+                    </span>
+                    <span className="tc-muted fs-sm"
+                      onClick={() => setAuth({...auth, agree: !auth.agree})}>
+                      {lang === "ru"
+                        ? <>Соглашаюсь с <a style={{color:"var(--accent)"}}>условиями использования</a> и <a style={{color:"var(--accent)"}}>политикой конфиденциальности</a>.</>
+                        : <>I agree to the <a style={{color:"var(--accent)"}}>Terms of Service</a> and <a style={{color:"var(--accent)"}}>Privacy Policy</a>.</>}
+                    </span>
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="stack gap-3">
+              {["spb", "msk", "sgt"].map((c) => (
+                <button key={c}
+                  className={"choice-card " + (data.city === c ? "choice-card--selected" : "")}
+                  onClick={() => setData({...data, city: c})}
+                >
+                  <div className="choice-card__radio"/>
+                  <div className="grow">
+                    <div className="choice-card__title">{cityLabel(c, t)}</div>
+                    <div className="choice-card__meta">
+                      {window.VC_DATA.CLUBS.filter((cl) => cl.city === c).length} {lang === "ru" ? "клубов" : "clubs"} ·
+                      {" "}{window.VC_DATA.COURTS.filter((ct) => {
+                        const club = window.VC_DATA.helpers.getClub(ct.clubId);
+                        return club && club.city === c;
+                      }).length} {lang === "ru" ? "кортов" : "courts"}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="stack gap-3">
+              {[
+                { id: "beginner",     title: t.onboarding.level_beginner,     meta: t.onboarding.level_beginner_meta },
+                { id: "intermediate", title: t.onboarding.level_intermediate, meta: t.onboarding.level_intermediate_meta },
+                { id: "advanced",     title: t.onboarding.level_advanced,     meta: t.onboarding.level_advanced_meta },
+                { id: "competitive",  title: t.onboarding.level_competitive,  meta: t.onboarding.level_competitive_meta },
+              ].map((l) => (
+                <button key={l.id}
+                  className={"choice-card " + (data.level === l.id ? "choice-card--selected" : "")}
+                  onClick={() => setData({...data, level: l.id})}
+                >
+                  <div className="choice-card__radio"/>
+                  <div className="grow">
+                    <div className="choice-card__title">{l.title}</div>
+                    <div className="choice-card__meta">{l.meta}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="stack gap-3">
+              {[
+                { id: "push", label: t.profile.push, icon: "bell" },
+                { id: "email", label: t.profile.email, icon: "mail" },
+                { id: "telegram", label: t.profile.telegram, icon: "send" },
+                { id: "sms", label: t.profile.sms, icon: "phone" },
+              ].map((c) => (
+                <div key={c.id} className="choice-card" style={{cursor:"default"}}>
+                  <Icon name={c.icon} size={18} className="tc-muted"/>
+                  <div className="grow">
+                    <div className="choice-card__title">{c.label}</div>
+                  </div>
+                  <div className="switch"
+                    role="switch"
+                    aria-checked={data.channels[c.id]}
+                    onClick={() => setData({...data, channels: {...data.channels, [c.id]: !data.channels[c.id]}})}/>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {step === 5 && (
+            <div className="stack gap-3">
+              {[
+                { id: "mornings",   label: lang === "ru" ? "Утром (07:00–11:00)" : "Mornings (7–11am)" },
+                { id: "afternoons", label: lang === "ru" ? "Днём (11:00–16:00)"  : "Afternoons (11am–4pm)" },
+                { id: "evenings",   label: lang === "ru" ? "Вечером (16:00–22:00)": "Evenings (4–10pm)" },
+                { id: "weekends",   label: lang === "ru" ? "Выходные"             : "Weekends" },
+              ].map((c) => (
+                <div key={c.id} className="choice-card" style={{cursor:"default"}}>
+                  <div className="grow">
+                    <div className="choice-card__title">{c.label}</div>
+                  </div>
+                  <div className="switch"
+                    role="switch"
+                    aria-checked={data.times[c.id]}
+                    onClick={() => setData({...data, times: {...data.times, [c.id]: !data.times[c.id]}})}/>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {step === 6 && (
+            <div className="card anim-slide" style={{padding:"var(--s-6)"}}>
+              <div className="stack gap-4">
+                {authMode === "signup" && (auth.nickname || auth.email) && (
+                  <>
+                    <div className="stack gap-2">
+                      <span className="tc-muted fs-sm">{lang === "ru" ? "Аккаунт" : "Account"}</span>
+                      <span className="fw-5">{auth.nickname || "—"}</span>
+                      <span className="tc-muted fs-sm">{auth.email}</span>
+                    </div>
+                    <hr className="divider" style={{margin:0}}/>
+                  </>
+                )}
+                <div className="stack gap-2">
+                  <span className="tc-muted fs-sm">{t.profile.city}</span>
+                  <span className="fw-5">{cityLabel(data.city, t)}</span>
+                </div>
+                <hr className="divider" style={{margin:0}}/>
+                <div className="stack gap-2">
+                  <span className="tc-muted fs-sm">{lang === "ru" ? "Уровень" : "Level"}</span>
+                  <span className="fw-5">{t.onboarding["level_" + data.level]}</span>
+                </div>
+                <hr className="divider" style={{margin:0}}/>
+                <div className="stack gap-2">
+                  <span className="tc-muted fs-sm">{t.profile.notification_channels}</span>
+                  <div className="row gap-2 wrap">
+                    {Object.entries(data.channels).filter(([_, v]) => v).map(([k]) => (
+                      <span key={k} className="badge">{t.profile[k]}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="row gap-3 mt-6" style={{justifyContent: isWelcome ? "flex-start" : "space-between"}}>
+          {!isWelcome && (
+            <button className="btn btn--ghost"
+              onClick={() => setStep(Math.max(0, step-1))}>
+              <Icon name="chevLeft" size={16}/>
+              {t.actions.back}
+            </button>
+          )}
+          <button className="btn btn--primary btn--lg"
+            disabled={isAuth && !authValid}
+            style={isAuth && !authValid ? {opacity:0.5, cursor:"not-allowed"} : undefined}
+            onClick={() => {
+              if (isAuth && !authValid) return;
+              if (isLast) navigate("/dashboard");
+              else if (isAuth && authMode === "login") navigate("/dashboard");
+              else setStep(step+1);
+            }}>
+            {isLast
+              ? t.actions.get_started
+              : isAuth
+                ? (authMode === "login" ? t.actions.login : (lang === "ru" ? "Создать аккаунт" : "Create account"))
+                : (isWelcome ? t.actions.get_started : t.actions.next)}
+            <Icon name="arrowRight" size={16}/>
+          </button>
+        </div>
+
+        <div className="mt-6 tc-subtle fs-sm">
+          {lang === "ru" ? "Уже есть профиль?" : "Already registered?"} {" "}
+          <a onClick={(e) => { e.preventDefault(); setStep(1); setAuthMode("login"); }}
+            style={{color:"var(--accent)", cursor:"pointer"}}>{t.actions.login}</a>
+          {"  ·  "}
+          <a onClick={(e) => { e.preventDefault(); navigate("/guest"); }}
+            style={{color:"var(--fg-muted)", cursor:"pointer"}}>
+            {lang === "ru" ? "Посмотреть без регистрации" : "Browse as guest"}
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ——— Velvet Court logo — tennis racket forming the V ——— */
+function VelvetLogo() {
+  return (
+    <div className="vlogo">
+      <svg
+        className="vlogo__svg"
+        viewBox="0 0 320 260"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="Velvet Court logo"
+      >
+        <defs>
+          <pattern id="vlogo-strings" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+            <path d="M0 0 V9" stroke="currentColor" strokeWidth="0.9" opacity="0.55"/>
+            <path d="M0 0 H9" stroke="currentColor" strokeWidth="0.9" opacity="0.55"/>
+          </pattern>
+          <clipPath id="vlogo-head-clip">
+            <ellipse cx="78" cy="78" rx="58" ry="68" transform="rotate(28 78 78)"/>
+          </clipPath>
+        </defs>
+
+        {/* RIGHT stroke of the V — solid wedge */}
+        <path
+          d="M 300 22 L 270 22 L 168 214 L 152 214 Z"
+          fill="currentColor"
+        />
+
+        {/* LEFT stroke of the V — the tennis racket */}
+        <g clipPath="url(#vlogo-head-clip)">
+          <rect x="0" y="0" width="180" height="180" fill="url(#vlogo-strings)"/>
+        </g>
+        <ellipse
+          cx="78" cy="78" rx="58" ry="68"
+          transform="rotate(28 78 78)"
+          fill="none" stroke="currentColor" strokeWidth="10"
+        />
+        {/* throat: two arms from rim to handle */}
+        <path
+          d="M 108 130 L 150 182 M 132 108 L 172 160"
+          stroke="currentColor" strokeWidth="10" strokeLinecap="round" fill="none"
+        />
+        {/* handle/grip — continues the V stroke down to the vertex */}
+        <path
+          d="M 150 182 L 160 214 L 152 214 L 142 184 Z"
+          fill="currentColor"
+        />
+        {/* grip wrap lines */}
+        <g stroke="var(--bg)" strokeWidth="1.5" opacity="0.9">
+          <line x1="147" y1="190" x2="157" y2="188"/>
+          <line x1="149" y1="197" x2="159" y2="195"/>
+          <line x1="151" y1="204" x2="161" y2="202"/>
+        </g>
+
+        {/* Tennis ball at the V's vertex */}
+        <g transform="translate(160 214)">
+          <circle r="14" fill="var(--accent)" stroke="currentColor" strokeWidth="2"/>
+          <path d="M -12 -4 Q 0 2 12 -4" fill="none" stroke="var(--bg)" strokeWidth="1.6" strokeLinecap="round"/>
+          <path d="M -12 4 Q 0 -2 12 4" fill="none" stroke="var(--bg)" strokeWidth="1.6" strokeLinecap="round"/>
+        </g>
+      </svg>
+
+      <div className="vlogo__wordmark">
+        <span className="vlogo__word vlogo__word--bold">Velvet</span>
+        <span className="vlogo__word">Court</span>
+      </div>
+      <div className="vlogo__tag">Court scheduling · player coordination</div>
+    </div>
+  );
+}
+
+function Bullet({ icon, title, desc }) {
+  return (
+    <div className="row gap-4 ai-start">
+      <div className="avatar" style={{background:"var(--accent-soft)", color:"var(--accent-fg)", borderColor:"transparent"}}>
+        <Icon name={icon} size={16}/>
+      </div>
+      <div className="grow">
+        <div className="fw-5">{title}</div>
+        <div className="tc-muted fs-sm mt-2">{desc}</div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { Onboarding });
+
+// Velvet Court — Dashboard screen
+
+function Dashboard({ navigate, state, setState }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  const you = D.helpers.getPlayer("p-you");
+
+  // Compute pending + upcoming slots across courts
+  const allSlots = Object.values(D.SLOTS_BY_COURT).flat();
+  const pendingSlots = allSlots.filter((s) => s.state === "pending" && !state.dismissedPending.includes(s.id)).slice(0, 3);
+  const mySlots = allSlots.filter((s) => s.state === "mine").sort((a,b) => new Date(a.start) - new Date(b.start)).slice(0, 4);
+
+  const stats = [
+    { label: t.dashboard.stats_elo, value: you.elo, delta: "+24", dir: "up", mono: true },
+    { label: t.dashboard.stats_matches, value: 12, delta: "+3", dir: "up" },
+    { label: t.dashboard.stats_win_rate, value: "58%", delta: "+4%", dir: "up" },
+    { label: t.dashboard.stats_hours, value: "24", delta: "+6", dir: "up" },
+  ];
+
+  return (
+    <div className="page anim-fade">
+      <div className="hero-banner mb-6">
+        <div className="hero-banner__eyebrow">{greeting(t, lang)}</div>
+        <h1 className="hero-banner__title">
+          {lang === "ru"
+            ? <>У вас <span style={{color:"var(--accent)"}}>одна игра завтра</span> и три брони ждут подтверждения.</>
+            : <>You have <span style={{color:"var(--accent)"}}>one match tomorrow</span> and three bookings awaiting confirmation.</>
+          }
+        </h1>
+        <div className="row gap-3 mt-5">
+          <button className="btn btn--primary" onClick={() => navigate("/schedule")}>
+            <Icon name="calendar" size={16}/>
+            {t.schedule.title}
+          </button>
+          <button className="btn btn--ghost" onClick={() => navigate("/sparring")}>
+            <Icon name="sparring" size={16}/>
+            {t.actions.find_partner}
+          </button>
+        </div>
+      </div>
+
+      <div className="stat-grid mb-6">
+        {stats.map((s, i) => (
+          <div key={i} className="stat">
+            <div className="stat__label">{s.label}</div>
+            <div className={"stat__value " + (s.mono ? "mono" : "")}>{s.value}</div>
+            <div className={"stat__delta stat__delta--" + s.dir}>
+              <Icon name={s.dir === "up" ? "trendUp" : "trendDown"} size={14}/>
+              {s.delta} <span className="tc-subtle">{lang === "ru" ? "за 30 дней" : "past 30 days"}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: "var(--s-5)"}} className="dashboard-grid">
+        <div className="card">
+          <div className="card__header">
+            <h3 className="card__title">{t.dashboard.pending}</h3>
+            <span className="card__meta">{pendingSlots.length} {lang === "ru" ? "ожидают" : "pending"}</span>
+          </div>
+          {pendingSlots.length === 0 ? (
+            <div className="empty">
+              <div className="empty__title">{lang === "ru" ? "Нечего подтверждать" : "All clear"}</div>
+              <div className="tc-muted fs-sm">{lang === "ru" ? "Все брони подтверждены" : "All your bookings are confirmed"}</div>
+            </div>
+          ) : (
+            <div className="list">
+              {pendingSlots.map((s) => {
+                const court = D.helpers.getCourt(s.courtId);
+                const club = D.helpers.getClub(court.clubId);
+                const opp = D.helpers.getPlayer(s.opponent);
+                const start = new Date(s.start);
+                return (
+                  <div key={s.id} className="list__row">
+                    <div style={{width:48, textAlign:"center"}} className="mono">
+                      <div className="fs-xs tc-subtle tt-up">{shortDate(start, lang)}</div>
+                      <div className="fs-xl fw-6">{formatTime(s.hour)}</div>
+                    </div>
+                    <div className="divider-v"/>
+                    <div className="grow">
+                      <div className="fw-5">{courtName(court, lang)} · {clubName(club, lang)}</div>
+                      <div className="tc-muted fs-sm">
+                        {lang === "ru" ? "Соперник: " : "Opponent: "}{playerName(opp, lang)}
+                      </div>
+                    </div>
+                    <button className="btn btn--ghost btn--sm"
+                      onClick={() => setState({...state, dismissedPending: [...state.dismissedPending, s.id]})}>
+                      {t.actions.decline}
+                    </button>
+                    <button className="btn btn--primary btn--sm"
+                      onClick={() => {
+                        setState({
+                          ...state,
+                          confirmModalSlotId: s.id,
+                          dismissedPending: state.dismissedPending
+                        });
+                      }}>
+                      {t.actions.confirm}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="card">
+          <div className="card__header">
+            <h3 className="card__title">{t.dashboard.suggestions}</h3>
+            <a className="card__meta" style={{color:"var(--accent)", cursor:"pointer"}}
+              onClick={() => navigate("/sparring")}>{t.dashboard.view_all}</a>
+          </div>
+          <div className="list">
+            {D.SPARRING_MATCHES.slice(0, 3).map((m) => {
+              const p = D.helpers.getPlayer(m.playerId);
+              return (
+                <div key={m.playerId} className="list__row list__row--interactive"
+                  onClick={() => navigate("/sparring")}>
+                  <div className="avatar">{p.initials}</div>
+                  <div className="grow">
+                    <div className="fw-5">{playerName(p, lang)}</div>
+                    <div className="tc-muted fs-sm">
+                      <span className="elo-chip">
+                        <span className="elo-chip__label">ELO</span>
+                        {p.elo}
+                      </span>
+                      <span style={{margin:"0 8px"}}>·</span>
+                      {(lang === "ru" ? m.available : m.availableEn)[0]}
+                    </div>
+                  </div>
+                  <div className="stack" style={{textAlign:"right"}}>
+                    <div className="mono fw-6" style={{color:"var(--accent)"}}>{m.score}%</div>
+                    <div className="tc-subtle fs-xs">{t.sparring.match_score}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card__header">
+            <h3 className="card__title">{t.dashboard.upcoming}</h3>
+            <a className="card__meta" style={{color:"var(--accent)", cursor:"pointer"}}
+              onClick={() => navigate("/schedule")}>{t.dashboard.view_all}</a>
+          </div>
+          <div className="list">
+            {mySlots.map((s) => {
+              const court = D.helpers.getCourt(s.courtId);
+              const opp = D.helpers.getPlayer(s.opponent);
+              const start = new Date(s.start);
+              const when = isToday(start) ? t.time.today : isTomorrow(start) ? t.time.tomorrow : shortDate(start, lang);
+              return (
+                <div key={s.id} className="list__row">
+                  <div style={{width:48, textAlign:"center"}}>
+                    <div className="fs-xs tc-subtle tt-up">{when}</div>
+                    <div className="fs-xl fw-6 mono">{formatTime(s.hour)}</div>
+                  </div>
+                  <div className="divider-v"/>
+                  <div className="grow">
+                    <div className="fw-5">{courtName(court, lang)}</div>
+                    <div className="tc-muted fs-sm">vs {playerName(opp, lang)}</div>
+                  </div>
+                  <span className="badge badge--success badge--dot">{lang === "ru" ? "Подтверждено" : "Confirmed"}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card__header">
+            <h3 className="card__title">{lang === "ru" ? "Последние матчи" : "Recent matches"}</h3>
+            <a className="card__meta" style={{color:"var(--accent)", cursor:"pointer"}}
+              onClick={() => navigate("/history")}>{t.dashboard.view_all}</a>
+          </div>
+          <div className="list">
+            {D.MATCHES.slice(0, 4).map((m) => {
+              const opp = D.helpers.getPlayer(m.oppId);
+              return (
+                <div key={m.id} className="list__row">
+                  <span className={"badge " + (m.won ? "badge--success" : "badge--danger")}>
+                    {m.won ? (lang === "ru" ? "Победа" : "Won") : (lang === "ru" ? "Поражение" : "Lost")}
+                  </span>
+                  <div className="grow">
+                    <div className="fw-5">vs {playerName(opp, lang)}</div>
+                    <div className="tc-muted fs-sm mono">{m.score}</div>
+                  </div>
+                  <div className="stack" style={{textAlign:"right"}}>
+                    <div className={"mono fw-6 " + (m.elo_delta > 0 ? "tc-success" : "tc-danger")}>
+                      {m.elo_delta > 0 ? "+" : ""}{m.elo_delta}
+                    </div>
+                    <div className="tc-subtle fs-xs">{lang === "ru" ? m.date : m.dateEn}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @media (max-width: 900px) {
+          .dashboard-grid { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+function greeting(t, lang) {
+  const h = new Date().getHours();
+  if (lang === "ru") return h < 12 ? "Доброе утро" : h < 18 ? "Добрый день" : "Добрый вечер";
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+Object.assign(window, { Dashboard });
+
+// Velvet Court — Schedule screen (week view)
+
+function Schedule({ navigate, state, setState }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  const [courtId, setCourtId] = useStateShell(state.selectedCourtId || "crt-neva-1");
+  const [view, setView] = useStateShell("week"); // week | day | list
+  const [focusedDay, setFocusedDay] = useStateShell((new Date().getDay() + 6) % 7);
+
+  const court = D.helpers.getCourt(courtId);
+  const club = D.helpers.getClub(court.clubId);
+
+  const slots = D.SLOTS_BY_COURT[courtId] || [];
+  const hours = [...new Set(slots.map(s => s.hour))].sort((a,b) => a-b);
+
+  const releasedIds = state.releasedSlotIds || [];
+  const effectiveSlots = slots.map(s =>
+    releasedIds.includes(s.id) ? {...s, state: "open"} : s
+  );
+
+  const weekStart = new Date(D.weekStart);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+
+  return (
+    <div className="page page--wide anim-fade">
+      <div className="page-header">
+        <div>
+          <div className="page-eyebrow">{clubName(club, lang)} · {cityLabel(club.city, t)}</div>
+          <h1 className="page-title">{courtName(court, lang)}</h1>
+        </div>
+        <div className="row gap-3 wrap">
+          <select className="select" style={{width:"auto", minWidth: 220}}
+            value={courtId}
+            onChange={(e) => setCourtId(e.target.value)}>
+            {D.COURTS.map((c) => {
+              const cl = D.helpers.getClub(c.clubId);
+              return <option key={c.id} value={c.id}>
+                {clubName(cl, lang)} — {courtName(c, lang)}
+              </option>;
+            })}
+          </select>
+          <div className="segmented" role="tablist">
+            {["week", "day", "list"].map((v) => (
+              <button key={v} className="segmented__item"
+                aria-selected={view === v}
+                onClick={() => setView(v)}>
+                {t.schedule[v]}
+              </button>
+            ))}
+          </div>
+          <button className="btn btn--primary">
+            <Icon name="plus" size={14}/>
+            {t.schedule.new_booking}
+          </button>
+        </div>
+      </div>
+
+      <div className="schedule">
+        <div className="schedule__toolbar">
+          <div className="row gap-3 ai-center">
+            <button className="btn btn--icon" title="previous week"><Icon name="chevLeft" size={16}/></button>
+            <div className="schedule__range">
+              {shortDate(weekStart, lang)} — {shortDate(weekEnd, lang)}, {weekStart.getFullYear()}
+            </div>
+            <button className="btn btn--icon" title="next week"><Icon name="chevRight" size={16}/></button>
+            <button className="btn btn--ghost btn--sm" style={{marginLeft: "var(--s-3)"}}>{t.schedule.today}</button>
+          </div>
+          <div className="legend">
+            <span><span className="legend__swatch" style={{background:"var(--accent)"}}/>{t.schedule.legend_mine}</span>
+            <span><span className="legend__swatch" style={{background:"var(--accent-soft)", border:"1px solid var(--accent-muted)"}}/>{t.schedule.legend_booked}</span>
+            <span><span className="legend__swatch" style={{background:"var(--warn-soft)", border:"1px solid var(--warn)"}}/>{t.schedule.legend_pending}</span>
+            <span><span className="legend__swatch" style={{background:"var(--info-soft)", border:"1px solid var(--info)"}}/>{t.schedule.legend_open}</span>
+            <span><span className="legend__swatch" style={{background:"transparent", border:"1px dashed var(--border-strong)"}}/>{t.schedule.legend_free}</span>
+          </div>
+        </div>
+
+        {view === "week" && (
+          <div className="schedule__grid" style={{gridTemplateColumns: `56px repeat(7, minmax(120px, 1fr))`}}>
+            <div className="schedule__head-cell"/>
+            {[0,1,2,3,4,5,6].map((d) => {
+              const date = dateForDayIdx(weekStart, d);
+              const today = isToday(date);
+              return (
+                <div key={d} className={"schedule__head-cell " + (today ? "schedule__head-cell--today" : "")}>
+                  <div className="schedule__head-day">{dayLabel(date, lang)}</div>
+                  <div className="schedule__head-date">{date.getDate()}</div>
+                </div>
+              );
+            })}
+            {hours.map((h) => (
+              <React.Fragment key={h}>
+                <div className="schedule__hour">{formatTime(h)}</div>
+                {[0,1,2,3,4,5,6].map((d) => {
+                  const slot = effectiveSlots.find(s => s.hour === h && s.dayIdx === d);
+                  const isWeekend = d >= 5;
+                  return (
+                    <div key={d} className={"schedule__cell " + (isWeekend ? "schedule__cell--weekend" : "")}>
+                      {slot && slot.state !== "free" && (
+                        <Slot slot={slot}
+                          onClick={() => setState({...state, slotDetailId: slot.id})}/>
+                      )}
+                    </div>
+                  );
+                })}
+              </React.Fragment>
+            ))}
+          </div>
+        )}
+
+        {view === "day" && (
+          <DayView slots={effectiveSlots} hours={hours} focusedDay={focusedDay} setFocusedDay={setFocusedDay}
+            weekStart={weekStart} onSlotClick={(slot) => setState({...state, slotDetailId: slot.id})}/>
+        )}
+
+        {view === "list" && (
+          <ListView slots={effectiveSlots} weekStart={weekStart}
+            onSlotClick={(slot) => setState({...state, slotDetailId: slot.id})}/>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Slot({ slot, onClick }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  const opp = D.helpers.getPlayer(slot.opponent || slot.player);
+  let title = "—";
+  if (slot.state === "mine") title = lang === "ru" ? "Моя игра" : "Your match";
+  else if (slot.state === "booked") title = opp ? playerName(opp, lang) : "—";
+  else if (slot.state === "pending") title = lang === "ru" ? "Ожидает" : "Pending";
+  else if (slot.state === "open") title = lang === "ru" ? "Открытый слот" : "Open slot";
+
+  return (
+    <div className={"slot slot--" + slot.state} onClick={onClick}>
+      <div className="slot__title">{title}</div>
+      <div className="slot__time">{formatTime(slot.hour)}–{formatTime(slot.hour+1)}</div>
+    </div>
+  );
+}
+
+function DayView({ slots, hours, focusedDay, setFocusedDay, weekStart, onSlotClick }) {
+  const { t, lang } = useT();
+  const daySlots = slots.filter(s => s.dayIdx === focusedDay);
+  return (
+    <div>
+      <div className="row gap-2" style={{padding: "var(--s-4) var(--s-5)", borderBottom: "1px solid var(--border-subtle)", overflowX:"auto"}}>
+        {[0,1,2,3,4,5,6].map((d) => {
+          const date = dateForDayIdx(weekStart, d);
+          const selected = d === focusedDay;
+          return (
+            <button key={d}
+              className={"btn " + (selected ? "btn--primary" : "btn--ghost") + " btn--sm"}
+              onClick={() => setFocusedDay(d)}
+              style={{minWidth: 80}}>
+              <span className="stack gap-1" style={{alignItems:"center"}}>
+                <span className="fs-xs" style={{opacity: .7}}>{dayLabel(date, lang)}</span>
+                <span className="fs-md fw-6">{date.getDate()}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{padding: "var(--s-5)"}}>
+        <div className="list" style={{border: "1px solid var(--border-subtle)", borderRadius:"var(--r-md)", overflow:"hidden"}}>
+          {hours.map((h) => {
+            const slot = daySlots.find(s => s.hour === h);
+            return (
+              <div key={h} className="list__row" style={{padding: "var(--s-3) var(--s-5)"}}>
+                <div className="mono fw-6" style={{width: 60}}>{formatTime(h)}</div>
+                <div className="divider-v"/>
+                <div className="grow">
+                  {slot && slot.state !== "free" ? (
+                    <SlotInline slot={slot} onClick={() => onSlotClick(slot)}/>
+                  ) : (
+                    <span className="tc-faint fs-sm">{lang === "ru" ? "свободно" : "free"}</span>
+                  )}
+                </div>
+                {slot && slot.state === "free" && (
+                  <button className="btn btn--ghost btn--sm">{t.schedule.new_booking}</button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SlotInline({ slot, onClick }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  const opp = D.helpers.getPlayer(slot.opponent || slot.player);
+  const badge = {
+    mine: { cls: "badge--accent", label: lang === "ru" ? "Ваша игра" : "Your match" },
+    booked: { cls: "", label: lang === "ru" ? "Занято" : "Booked" },
+    pending: { cls: "badge--warn", label: lang === "ru" ? "Ожидает" : "Pending" },
+    open: { cls: "badge--info", label: lang === "ru" ? "Открытый слот" : "Open" },
+  }[slot.state] || { cls: "", label: slot.state };
+  return (
+    <button className="row gap-3 ai-center" style={{width:"100%", textAlign:"left"}} onClick={onClick}>
+      <span className={"badge " + badge.cls}>{badge.label}</span>
+      {opp && <>
+        <div className="avatar avatar--sm">{opp.initials}</div>
+        <span className="fw-5">{playerName(opp, lang)}</span>
+        <span className="elo-chip"><span className="elo-chip__label">ELO</span>{opp.elo}</span>
+      </>}
+    </button>
+  );
+}
+
+function ListView({ slots, weekStart, onSlotClick }) {
+  const { t, lang } = useT();
+  const relevant = slots.filter(s => s.state !== "free");
+  const byDay = {};
+  relevant.forEach(s => {
+    if (!byDay[s.dayIdx]) byDay[s.dayIdx] = [];
+    byDay[s.dayIdx].push(s);
+  });
+  return (
+    <div style={{padding: "var(--s-4)"}}>
+      {Object.keys(byDay).sort().map((d) => {
+        const date = dateForDayIdx(weekStart, +d);
+        return (
+          <div key={d} className="mb-5">
+            <div className="page-eyebrow" style={{marginBottom:"var(--s-3)"}}>
+              {dayLabel(date, lang)} · {shortDate(date, lang)}
+            </div>
+            <div className="list" style={{border:"1px solid var(--border-subtle)", borderRadius:"var(--r-md)", overflow:"hidden"}}>
+              {byDay[d].sort((a,b) => a.hour - b.hour).map((s) => (
+                <div key={s.id} className="list__row list__row--interactive" onClick={() => onSlotClick(s)}>
+                  <div className="mono fw-6" style={{width: 80}}>
+                    {formatTime(s.hour)}–{formatTime(s.hour+1)}
+                  </div>
+                  <div className="divider-v"/>
+                  <div className="grow">
+                    <SlotInline slot={s} onClick={() => onSlotClick(s)}/>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+Object.assign(window, { Schedule });
+
+// Velvet Court — Sparring, Profile, Rating, History, Guest, Admin screens
+
+function Sparring({ navigate, addToast }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  const you = D.helpers.getPlayer("p-you");
+  const [window_, setWindow] = useStateShell("evenings");
+  const [invited, setInvited] = useStateShell([]);
+
+  return (
+    <div className="page anim-fade">
+      <div className="page-header">
+        <div>
+          <div className="page-eyebrow">{t.nav.sparring}</div>
+          <h1 className="page-title">{t.sparring.title}</h1>
+          <div className="page-subtitle">{t.sparring.subtitle}</div>
+        </div>
+        <div className="row gap-3 ai-center">
+          <span className="tc-muted fs-sm">{t.sparring.your_level}</span>
+          <span className="elo-chip" style={{height:32, padding: "0 12px", fontSize: "var(--t-md)"}}>
+            <span className="elo-chip__label">ELO</span>{you.elo}
+          </span>
+        </div>
+      </div>
+
+      <div style={{display:"grid", gridTemplateColumns:"320px 1fr", gap:"var(--s-5)"}} className="sparring-grid">
+        <div className="card">
+          <div className="card__header">
+            <h3 className="card__title">{lang === "ru" ? "Фильтры" : "Filters"}</h3>
+          </div>
+          <div className="card__body">
+            <div className="field">
+              <div className="label">{t.sparring.window}</div>
+              <div className="stack gap-2">
+                {[
+                  { id: "mornings", label: lang === "ru" ? "Утро 07–11" : "Morning 7–11am" },
+                  { id: "afternoons", label: lang === "ru" ? "День 11–16" : "Afternoon 11am–4pm" },
+                  { id: "evenings", label: lang === "ru" ? "Вечер 16–22" : "Evening 4–10pm" },
+                ].map((o) => (
+                  <button key={o.id}
+                    className={"choice-card " + (window_ === o.id ? "choice-card--selected" : "")}
+                    onClick={() => setWindow(o.id)}>
+                    <div className="choice-card__radio"/>
+                    <div className="choice-card__title">{o.label}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="field mt-5">
+              <div className="label">{t.sparring.preferred_courts}</div>
+              <div className="stack gap-2">
+                {D.COURTS.slice(0, 4).map((c) => {
+                  const club = D.helpers.getClub(c.clubId);
+                  return (
+                    <div key={c.id} className="choice-card" style={{cursor:"default"}}>
+                      <div className="grow">
+                        <div className="choice-card__title">{courtName(c, lang)}</div>
+                        <div className="choice-card__meta">{clubName(club, lang)}</div>
+                      </div>
+                      <div className="switch" role="switch" aria-checked={c.id === "crt-neva-1"}/>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="stack gap-4">
+          <div className="row jc-between ai-center">
+            <h3 style={{margin:0, fontFamily:"var(--font-display)", fontSize:"var(--t-lg)", fontWeight: 600}}>
+              {t.sparring.matches_found}
+            </h3>
+            <span className="tc-muted fs-sm">{D.SPARRING_MATCHES.length} {lang === "ru" ? "найдено" : "found"}</span>
+          </div>
+
+          <div className="stack gap-3">
+            {D.SPARRING_MATCHES.map((m) => {
+              const p = D.helpers.getPlayer(m.playerId);
+              const court = D.helpers.getCourt(m.court);
+              const isInvited = invited.includes(m.playerId);
+              return (
+                <div key={m.playerId} className="match">
+                  <div className="row gap-4 ai-center">
+                    <div className="avatar avatar--lg">{p.initials}</div>
+                    <div className="grow">
+                      <div className="row gap-3 ai-center">
+                        <span className="fw-6 fs-lg">{playerName(p, lang)}</span>
+                        <span className="elo-chip"><span className="elo-chip__label">ELO</span>{p.elo}</span>
+                        <span className="badge">{cityLabel(p.city, t)}</span>
+                      </div>
+                      <div className="tc-muted fs-sm mt-2">
+                        {p.wins}/{p.matches} {lang === "ru" ? "побед" : "wins"} · {p.trend > 0 ? "+" : ""}{p.trend} {lang === "ru" ? "за месяц" : "past month"}
+                      </div>
+                    </div>
+                    <div className="stack" style={{textAlign:"right", marginRight: "var(--s-3)"}}>
+                      <div className="mono fw-6 fs-2xl" style={{color:"var(--accent)"}}>{m.score}%</div>
+                      <div className="tc-subtle fs-xs">{t.sparring.match_score}</div>
+                    </div>
+                    <button className={"btn " + (isInvited ? "btn--subtle" : "btn--primary")}
+                      disabled={isInvited}
+                      onClick={() => {
+                        setInvited([...invited, m.playerId]);
+                        addToast({
+                          title: lang === "ru" ? "Приглашение отправлено" : "Invite sent",
+                          desc: playerName(p, lang),
+                          icon: "send",
+                        });
+                      }}>
+                      <Icon name={isInvited ? "check" : "send"} size={14}/>
+                      {isInvited ? (lang === "ru" ? "Отправлено" : "Sent") : t.sparring.send_invite}
+                    </button>
+                  </div>
+
+                  <div className="card__divider"/>
+
+                  <div className="row gap-4 ai-center wrap">
+                    <span className="tc-muted fs-sm">{lang === "ru" ? "Доступен:" : "Available:"}</span>
+                    <div className="row gap-2 wrap">
+                      {(lang === "ru" ? m.available : m.availableEn).map((a) => (
+                        <span key={a} className="badge badge--accent mono">{a}</span>
+                      ))}
+                    </div>
+                    <div className="grow"/>
+                    <span className="tc-muted fs-sm row gap-2 ai-center">
+                      <Icon name="calendar" size={14}/>
+                      {courtName(court, lang)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @media (max-width: 900px) {
+          .sparring-grid { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+function Profile({ state, setState, addToast }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  const you = D.helpers.getPlayer("p-you");
+
+  const prefs = state.prefs;
+  const updatePrefs = (patch) => setState({...state, prefs: {...prefs, ...patch}});
+
+  return (
+    <div className="page anim-fade" style={{maxWidth: 960}}>
+      <div className="page-header">
+        <div className="row gap-4 ai-center">
+          <div className="avatar avatar--xl">{you.initials}</div>
+          <div>
+            <h1 className="page-title">{playerName(you, lang)}</h1>
+            <div className="row gap-3 ai-center mt-2">
+              <span className="elo-chip"><span className="elo-chip__label">ELO</span>{you.elo}</span>
+              <span className="badge">{cityLabel(you.city, t)}</span>
+              <span className="tc-muted fs-sm">{you.wins}/{you.matches} {lang === "ru" ? "побед" : "wins"}</span>
+            </div>
+          </div>
+        </div>
+        <button className="btn btn--primary"
+          onClick={() => addToast({title: lang === "ru" ? "Настройки сохранены" : "Settings saved", icon: "check"})}>
+          {t.profile.save_changes}
+        </button>
+      </div>
+
+      <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:"var(--s-5)"}} className="profile-grid">
+        <div className="card">
+          <div className="card__header"><h3 className="card__title">{t.profile.notification_channels}</h3></div>
+          <div className="card__body">
+            <div className="stack gap-3">
+              {[
+                { id: "push", label: t.profile.push, icon: "bell", desc: lang === "ru" ? "Push на телефон" : "Mobile push" },
+                { id: "email", label: t.profile.email, icon: "mail", desc: "you@velvet.court" },
+                { id: "telegram", label: t.profile.telegram, icon: "send", desc: "@you" },
+                { id: "sms", label: t.profile.sms, icon: "phone", desc: "+7 ··· ···" },
+              ].map((c) => (
+                <div key={c.id} className="row gap-3 ai-center" style={{padding: "var(--s-2) 0"}}>
+                  <div className="avatar" style={{background:"var(--surface-2)", border:"1px solid var(--border-subtle)"}}>
+                    <Icon name={c.icon} size={16}/>
+                  </div>
+                  <div className="grow">
+                    <div className="fw-5">{c.label}</div>
+                    <div className="tc-subtle fs-sm">{c.desc}</div>
+                  </div>
+                  <div className="switch"
+                    role="switch"
+                    aria-checked={prefs.channels[c.id]}
+                    onClick={() => updatePrefs({ channels: {...prefs.channels, [c.id]: !prefs.channels[c.id]} })}/>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card__header"><h3 className="card__title">{t.profile.confirm_window}</h3></div>
+          <div className="card__body">
+            <div className="stack gap-2">
+              {[
+                { id: "evening_before", label: t.profile.evening_before, desc: lang === "ru" ? "18:00 накануне" : "6pm the day before" },
+                { id: "morning_of", label: t.profile.morning_of, desc: lang === "ru" ? "07:00 в день игры" : "7am the day of" },
+                { id: "both", label: t.profile.both, desc: lang === "ru" ? "Двойное подтверждение" : "Double check-in" },
+              ].map((o) => (
+                <button key={o.id}
+                  className={"choice-card " + (prefs.confirmWindow === o.id ? "choice-card--selected" : "")}
+                  onClick={() => updatePrefs({ confirmWindow: o.id })}>
+                  <div className="choice-card__radio"/>
+                  <div>
+                    <div className="choice-card__title">{o.label}</div>
+                    <div className="choice-card__meta">{o.desc}</div>
+                  </div>
+                </button>
+              ))}
+
+              <div className="divider"/>
+
+              <div className="row gap-3 ai-center">
+                <div className="grow">
+                  <div className="fw-5">{t.profile.auto_release}</div>
+                  <div className="tc-muted fs-sm">{lang === "ru" ? "Не ответили до начала игры — слот автоматически освобождается" : "Unanswered by kick-off → slot auto-releases"}</div>
+                </div>
+                <div className="switch" role="switch"
+                  aria-checked={prefs.autoRelease}
+                  onClick={() => updatePrefs({ autoRelease: !prefs.autoRelease })}/>
+              </div>
+
+              <div className="row gap-3 ai-center">
+                <div className="grow">
+                  <div className="fw-5">{t.profile.open_to_invites}</div>
+                  <div className="tc-muted fs-sm">{lang === "ru" ? "Получать уведомления о свободных слотах в ваше окно" : "Get notified of open slots in your free hours"}</div>
+                </div>
+                <div className="switch" role="switch"
+                  aria-checked={prefs.openToInvites}
+                  onClick={() => updatePrefs({ openToInvites: !prefs.openToInvites })}/>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="card" style={{gridColumn:"1 / -1"}}>
+          <div className="card__header"><h3 className="card__title">{t.profile.preferred_times}</h3></div>
+          <div className="card__body">
+            <div style={{display:"grid", gridTemplateColumns:"80px repeat(15, 1fr)", gap: 4}}>
+              <div/>
+              {Array.from({length:15}, (_,i) => i+7).map(h => (
+                <div key={h} className="mono fs-xs tc-faint" style={{textAlign:"center"}}>{h}</div>
+              ))}
+              {t.days.slice(1).concat(t.days[0]).map((d, di) => (
+                <React.Fragment key={di}>
+                  <div className="tc-muted fs-sm" style={{alignSelf:"center"}}>{d}</div>
+                  {Array.from({length:15}, (_,i) => i+7).map(h => {
+                    const active = (prefs.weeklyMatrix[di] || []).includes(h);
+                    return (
+                      <button key={h}
+                        onClick={() => {
+                          const row = prefs.weeklyMatrix[di] || [];
+                          const next = active ? row.filter(x => x !== h) : [...row, h];
+                          updatePrefs({ weeklyMatrix: {...prefs.weeklyMatrix, [di]: next} });
+                        }}
+                        style={{
+                          height: 28,
+                          borderRadius: "var(--r-xs)",
+                          background: active ? "var(--accent)" : "var(--surface-2)",
+                          border: "1px solid " + (active ? "var(--accent)" : "var(--border-subtle)"),
+                        }}/>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </div>
+            <div className="tc-muted fs-sm mt-4">
+              {lang === "ru" ? "Клетки, где вы готовы играть. Мы будем присылать уведомления о свободных слотах в эти окна." : "Tap hours you're open to play. We'll surface open slots during those windows."}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @media (max-width: 900px) {
+          .profile-grid { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+function Rating({ navigate }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  const [city, setCity] = useStateShell("all");
+  const sorted = [...D.PLAYERS].sort((a,b) => b.elo - a.elo);
+  const filtered = city === "all" ? sorted : sorted.filter(p => p.city === city);
+  const yourPos = sorted.findIndex(p => p.id === "p-you") + 1;
+
+  return (
+    <div className="page anim-fade" style={{maxWidth: 1100}}>
+      <div className="page-header">
+        <div>
+          <div className="page-eyebrow">{t.nav.rating}</div>
+          <h1 className="page-title">{t.rating.title}</h1>
+          <div className="page-subtitle">{t.rating.subtitle}</div>
+        </div>
+        <div className="row gap-3">
+          <span className="tc-muted fs-sm" style={{alignSelf:"center"}}>{t.rating.city_filter}:</span>
+          <div className="segmented">
+            {["all", "spb", "msk", "sgt"].map(c => (
+              <button key={c} className="segmented__item"
+                aria-selected={city === c}
+                onClick={() => setCity(c)}>
+                {c === "all" ? t.rating.all_cities : cityLabel(c, t)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="card mb-5" style={{background:"var(--bg-sunk)", borderColor:"var(--border-subtle)"}}>
+        <div className="card__body row gap-4 ai-center">
+          <div className="rank rank--top">{yourPos}</div>
+          <div className="avatar avatar--lg" style={{background:"var(--accent-soft)", color:"var(--accent-fg)", borderColor:"transparent"}}>
+            {D.helpers.getPlayer("p-you").initials}
+          </div>
+          <div className="grow">
+            <div className="fw-6 fs-lg">{t.rating.you_are_here}</div>
+            <div className="tc-muted fs-sm">
+              {lang === "ru" ? "Вы на" : "You rank"} {yourPos} {lang === "ru" ? "месте среди всех игроков" : "globally"}
+            </div>
+          </div>
+          <span className="elo-chip" style={{height:32, padding: "0 12px", fontSize: "var(--t-md)"}}>
+            <span className="elo-chip__label">ELO</span>{D.helpers.getPlayer("p-you").elo}
+          </span>
+          <span className="stat__delta stat__delta--up mono">
+            <Icon name="trendUp" size={14}/>+24
+          </span>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card__header">
+          <h3 className="card__title">{t.rating.top}</h3>
+          <span className="card__meta">{filtered.length} {lang === "ru" ? "игроков" : "players"}</span>
+        </div>
+        <div className="list">
+          <div className="list__row" style={{background:"var(--bg-sunk)", padding: "var(--s-3) var(--s-5)"}}>
+            <div style={{width: 40}} className="tc-subtle fs-xs tt-up">#</div>
+            <div className="grow tc-subtle fs-xs tt-up">{lang === "ru" ? "Игрок" : "Player"}</div>
+            <div style={{width: 80}} className="tc-subtle fs-xs tt-up" >ELO</div>
+            <div style={{width: 80}} className="tc-subtle fs-xs tt-up">{t.rating.matches}</div>
+            <div style={{width: 90}} className="tc-subtle fs-xs tt-up">{t.rating.win_rate}</div>
+            <div style={{width: 80}} className="tc-subtle fs-xs tt-up">{t.rating.trend}</div>
+          </div>
+          {filtered.map((p, i) => {
+            const isYou = p.id === "p-you";
+            return (
+              <div key={p.id} className={"list__row " + (isYou ? "" : "list__row--interactive")}
+                style={isYou ? {background:"var(--accent-soft)"} : {}}>
+                <div className={"rank " + (i < 3 ? "rank--top" : "")} style={{width: 40}}>{i+1}</div>
+                <div className="grow player-row">
+                  <div className="avatar">{p.initials}</div>
+                  <div>
+                    <div className="player-row__name">{playerName(p, lang)} {isYou && <span className="badge badge--accent" style={{marginLeft: 8}}>{lang === "ru" ? "Вы" : "You"}</span>}</div>
+                    <div className="player-row__meta">{cityLabel(p.city, t)}</div>
+                  </div>
+                </div>
+                <div style={{width: 80}} className="mono fw-6">{p.elo}</div>
+                <div style={{width: 80}} className="mono tc-muted">{p.matches}</div>
+                <div style={{width: 90}} className="mono tc-muted">{Math.round(p.wins/p.matches*100)}%</div>
+                <div style={{width: 80}} className={"mono " + (p.trend >= 0 ? "tc-success" : "tc-danger")}>
+                  {p.trend > 0 ? "+" : ""}{p.trend}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function History() {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  return (
+    <div className="page anim-fade" style={{maxWidth: 960}}>
+      <div className="page-header">
+        <div>
+          <div className="page-eyebrow">{t.nav.history}</div>
+          <h1 className="page-title">{lang === "ru" ? "История матчей" : "Match history"}</h1>
+        </div>
+      </div>
+      <div className="card">
+        <div className="list">
+          {D.MATCHES.concat(D.MATCHES).map((m, i) => {
+            const opp = D.helpers.getPlayer(m.oppId);
+            return (
+              <div key={i} className="list__row">
+                <span className={"badge " + (m.won ? "badge--success" : "badge--danger")}>
+                  {m.won ? (lang === "ru" ? "Победа" : "Won") : (lang === "ru" ? "Поражение" : "Lost")}
+                </span>
+                <div className="avatar">{opp.initials}</div>
+                <div className="grow">
+                  <div className="fw-5">vs {playerName(opp, lang)}</div>
+                  <div className="tc-muted fs-sm mono">{m.score}</div>
+                </div>
+                <div className="stack" style={{textAlign:"right"}}>
+                  <div className={"mono fw-6 " + (m.elo_delta > 0 ? "tc-success" : "tc-danger")}>
+                    {m.elo_delta > 0 ? "+" : ""}{m.elo_delta}
+                  </div>
+                  <div className="tc-subtle fs-xs">{lang === "ru" ? m.date : m.dateEn}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Notifications() {
+  const { t, lang } = useT();
+  const items = [
+    { icon: "bell", title: lang === "ru" ? "Подтвердите игру завтра в 19:00" : "Confirm your match tomorrow at 7pm", time: lang === "ru" ? "10 мин назад" : "10m ago", new: true },
+    { icon: "sparring", title: lang === "ru" ? "Саша Полякова приняла приглашение" : "Sasha Polyakova accepted your invite", time: "1h", new: true },
+    { icon: "trendUp", title: lang === "ru" ? "Рейтинг вырос: +12 ELO" : "Rating up +12 ELO", time: "2h", new: false },
+    { icon: "calendar", title: lang === "ru" ? "Освободился слот: Ср 19:00 на Корте 1" : "Slot opened: Wed 7pm on Court 1", time: "Yesterday", new: false },
+    { icon: "users", title: lang === "ru" ? "Дмитрий Юрьев добавил вас в партнёры" : "Dmitry Yuryev added you as a partner", time: "2d", new: false },
+  ];
+  return (
+    <div className="page anim-fade" style={{maxWidth: 800}}>
+      <div className="page-header">
+        <div>
+          <div className="page-eyebrow">{t.nav.notifications}</div>
+          <h1 className="page-title">{t.nav.notifications}</h1>
+        </div>
+      </div>
+      <div className="card">
+        <div className="list">
+          {items.map((n, i) => (
+            <div key={i} className="list__row">
+              <div className="avatar" style={{background: n.new ? "var(--accent-soft)" : "var(--surface-2)", color: n.new ? "var(--accent-fg)" : "var(--fg-muted)", borderColor:"transparent"}}>
+                <Icon name={n.icon} size={16}/>
+              </div>
+              <div className="grow">
+                <div className={n.new ? "fw-6" : "fw-5"}>{n.title}</div>
+                <div className="tc-subtle fs-sm">{n.time}</div>
+              </div>
+              {n.new && <span className="badge badge--accent badge--dot">{lang === "ru" ? "Новое" : "New"}</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GuestView({ navigate }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  return (
+    <div className="page anim-fade">
+      <div className="page-header">
+        <div>
+          <div className="page-eyebrow">{t.guest.title}</div>
+          <h1 className="page-title">{lang === "ru" ? "Свободные слоты" : "Available slots"}</h1>
+          <div className="page-subtitle">{t.guest.subtitle}</div>
+        </div>
+        <button className="btn btn--primary" onClick={() => navigate("/onboarding")}>
+          {t.actions.signup}
+        </button>
+      </div>
+      <div className="stat-grid">
+        {D.COURTS.slice(0, 6).map((c) => {
+          const club = D.helpers.getClub(c.clubId);
+          const openCount = (D.SLOTS_BY_COURT[c.id] || []).filter(s => s.state === "free" || s.state === "open").length;
+          return (
+            <div key={c.id} className="card">
+              <div className="card__body">
+                <div className="page-eyebrow">{cityLabel(club.city, t)}</div>
+                <div className="fw-6 fs-lg">{clubName(club, lang)}</div>
+                <div className="tc-muted fs-sm mt-2">{courtName(c, lang)} · {c.surface} · {c.indoor ? (lang === "ru" ? "крытый" : "indoor") : (lang === "ru" ? "открытый" : "outdoor")}</div>
+                <div className="court-preview mt-5" data-label={c.surface.toUpperCase()}/>
+                <div className="row jc-between ai-center mt-4">
+                  <span className="mono tc-muted fs-sm">{openCount} {lang === "ru" ? "свободных" : "open"}</span>
+                  <button className="btn btn--ghost btn--sm" onClick={() => navigate("/schedule")}>
+                    {lang === "ru" ? "Смотреть" : "View"}
+                    <Icon name="arrowRight" size={12}/>
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AdminCourt({ navigate }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  return (
+    <div className="page anim-fade">
+      <div className="page-header">
+        <div>
+          <div className="page-eyebrow">{t.nav.section_admin}</div>
+          <h1 className="page-title">{t.nav.admin_court}</h1>
+          <div className="page-subtitle">{lang === "ru" ? "Управление слотами и бронями" : "Manage slots and bookings"}</div>
+        </div>
+        <div className="row gap-3">
+          <button className="btn btn--ghost">{lang === "ru" ? "Экспорт CSV" : "Export CSV"}</button>
+          <button className="btn btn--primary"><Icon name="plus" size={14}/>{lang === "ru" ? "Добавить слот" : "Add slot"}</button>
+        </div>
+      </div>
+
+      <div className="stat-grid mb-6">
+        <div className="stat">
+          <div className="stat__label">{lang === "ru" ? "Заполняемость недели" : "Weekly occupancy"}</div>
+          <div className="stat__value">72%</div>
+          <div className="progress mt-2"><div className="progress__fill" style={{width: "72%"}}/></div>
+        </div>
+        <div className="stat">
+          <div className="stat__label">{lang === "ru" ? "Активных игроков" : "Active players"}</div>
+          <div className="stat__value">84</div>
+          <div className="stat__delta stat__delta--up"><Icon name="trendUp" size={14}/>+8</div>
+        </div>
+        <div className="stat">
+          <div className="stat__label">{lang === "ru" ? "Отмен / неявок" : "No-shows"}</div>
+          <div className="stat__value">3</div>
+          <div className="stat__delta stat__delta--down"><Icon name="trendDown" size={14}/>−2 {lang === "ru" ? "за неделю" : "this week"}</div>
+        </div>
+        <div className="stat">
+          <div className="stat__label">{lang === "ru" ? "Средний ELO клуба" : "Avg club ELO"}</div>
+          <div className="stat__value mono">1524</div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card__header">
+          <h3 className="card__title">{lang === "ru" ? "Игроки, ожидающие подтверждения" : "Awaiting confirmation"}</h3>
+        </div>
+        <div className="list">
+          {D.PLAYERS.slice(0, 6).map((p) => (
+            <div key={p.id} className="list__row">
+              <div className="avatar">{p.initials}</div>
+              <div className="grow">
+                <div className="fw-5">{playerName(p, lang)}</div>
+                <div className="tc-muted fs-sm">{cityLabel(p.city, t)}</div>
+              </div>
+              <span className="mono tc-muted fs-sm">{lang === "ru" ? "завтра" : "tomorrow"} 19:00</span>
+              <button className="btn btn--ghost btn--sm">{lang === "ru" ? "Написать" : "Message"}</button>
+              <button className="btn btn--subtle btn--sm">{lang === "ru" ? "Освободить" : "Release"}</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { Sparring, Profile, Rating, History, Notifications, GuestView, AdminCourt });
+
+// Velvet Court — Booking confirmation & slot detail modals
+
+function SlotDetailModal({ slotId, onClose, state, setState, addToast }) {
+  const { t, lang } = useT();
+  const D = window.VC_DATA;
+  const slot = Object.values(D.SLOTS_BY_COURT).flat().find(s => s.id === slotId);
+  if (!slot) return null;
+  const court = D.helpers.getCourt(slot.courtId);
+  const club = D.helpers.getClub(court.clubId);
+  const opp = D.helpers.getPlayer(slot.opponent || slot.player);
+  const start = new Date(slot.start);
+
+  const effectiveState =
+    (state.releasedSlotIds || []).includes(slot.id) ? "open" : slot.state;
+
+  function close() { onClose(); }
+
+  function confirm() {
+    addToast({ title: t.confirm.confirm_toast, icon: "check" });
+    setState({
+      ...state,
+      dismissedPending: [...state.dismissedPending, slot.id],
+      slotDetailId: null,
+    });
+  }
+
+  function release() {
+    addToast({ title: t.confirm.release_toast, desc: t.confirm.waitlist, icon: "bell" });
+    setState({
+      ...state,
+      releasedSlotIds: [...(state.releasedSlotIds || []), slot.id],
+      dismissedPending: [...state.dismissedPending, slot.id],
+      slotDetailId: null,
+    });
+  }
+
+  function book() {
+    addToast({ title: lang === "ru" ? "Слот забронирован" : "Slot booked",
+      desc: lang === "ru" ? "Напомним накануне" : "We'll remind you beforehand", icon: "check" });
+    setState({ ...state, slotDetailId: null });
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={close}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="confirm">
+          <div className="row jc-between">
+            <span className="badge">{courtName(court, lang)} · {clubName(club, lang)}</span>
+            <button className="btn btn--icon" onClick={close}><Icon name="x" size={16}/></button>
+          </div>
+
+          <div className="confirm__hero">
+            <div className="confirm__court">
+              {isToday(start) ? t.time.today : isTomorrow(start) ? t.time.tomorrow : shortDate(start, lang)}
+            </div>
+            <div className="confirm__time mono">{formatTime(slot.hour)}</div>
+            <div className="confirm__date">
+              {formatTime(slot.hour)}–{formatTime(slot.hour+1)} ·{" "}
+              {dayLabel(start, lang)}, {start.getDate()} {t[lang === "ru" ? "months" : "months"] && window.VC_I18N[lang].months[start.getMonth()]}
+            </div>
+            {opp && (
+              <div className="row gap-3 ai-center mt-4">
+                <div className="avatar avatar--lg">{opp.initials}</div>
+                <div>
+                  <div className="fw-6">{playerName(opp, lang)}</div>
+                  <div className="tc-muted fs-sm">ELO {opp.elo} · {opp.wins}/{opp.matches} {lang === "ru" ? "побед" : "wins"}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {effectiveState === "pending" && (
+            <>
+              <div className="tc-muted fs-sm" style={{textAlign:"center", maxWidth: 380, margin:"0 auto"}}>
+                {t.confirm.body}
+              </div>
+              <div className="confirm__actions">
+                <button className="btn btn--ghost btn--lg" onClick={release}>
+                  <Icon name="x" size={16}/>
+                  {t.actions.release}
+                </button>
+                <button className="btn btn--primary btn--lg" onClick={confirm}>
+                  <Icon name="check" size={16}/>
+                  {t.actions.confirm}
+                </button>
+              </div>
+              <div className="waitlist-notice">
+                <Icon name="users" size={16}/>
+                <span>{t.confirm.waitlist}</span>
+              </div>
+            </>
+          )}
+
+          {effectiveState === "mine" && (
+            <div className="confirm__actions">
+              <button className="btn btn--ghost btn--lg" onClick={release}>
+                {t.actions.release}
+              </button>
+              <button className="btn btn--primary btn--lg" onClick={close}>
+                {lang === "ru" ? "Добавить в календарь" : "Add to calendar"}
+              </button>
+            </div>
+          )}
+
+          {effectiveState === "open" && (
+            <>
+              <div className="tc-muted fs-sm" style={{textAlign:"center"}}>
+                {lang === "ru"
+                  ? "Слот освободился. Присоединяйтесь к игре или приглашайте друга."
+                  : "This slot has opened up. Join the session or invite a friend."}
+              </div>
+              <div className="confirm__actions">
+                <button className="btn btn--ghost btn--lg" onClick={close}>
+                  {t.actions.cancel}
+                </button>
+                <button className="btn btn--primary btn--lg" onClick={book}>
+                  {t.actions.book}
+                </button>
+              </div>
+            </>
+          )}
+
+          {effectiveState === "booked" && (
+            <div className="confirm__actions">
+              <button className="btn btn--ghost btn--lg" onClick={close}>
+                {t.actions.cancel}
+              </button>
+              <button className="btn btn--primary btn--lg" onClick={() => {
+                addToast({ title: lang === "ru" ? "Запрос отправлен" : "Request sent",
+                  desc: lang === "ru" ? "Игрок получит приглашение" : "Your invite is on its way", icon: "send" });
+                setState({...state, slotDetailId: null});
+              }}>
+                <Icon name="send" size={14}/>
+                {lang === "ru" ? "Попросить сыграть" : "Request to join"}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { SlotDetailModal });
+
+// Velvet Court — Main app: router, state, providers, tweaks panel
+
+const { useState: useS, useEffect: useE, useMemo: useM, useRef: useR } = React;
+
+function App() {
+  const [route, navigate] = useHashRoute();
+  const [lang, setLang] = useLocalState("vc.lang", "ru");
+  const [theme, setTheme] = useLocalState("vc.theme", "light");
+  const [role, setRole] = useLocalState("vc.role", "player"); // player | admin | guest
+  const [density, setDensity] = useLocalState("vc.density", "cozy");
+  const [fontSize, setFontSize] = useLocalState("vc.fontSize", 13);
+  const [tweaksOn, setTweaksOn] = useS(false);
+  const [mobileNavOpen, setMobileNavOpen] = useS(false);
+
+  const [state, setState] = useLocalState("vc.state", {
+    dismissedPending: [],
+    releasedSlotIds: [],
+    slotDetailId: null,
+    confirmModalSlotId: null,
+    selectedCourtId: "crt-neva-1",
+    prefs: {
+      channels: { push: true, email: true, telegram: false, sms: false },
+      confirmWindow: "evening_before",
+      autoRelease: true,
+      openToInvites: true,
+      weeklyMatrix: { 0: [19, 20], 1: [18, 19], 2: [19], 3: [18], 4: [19, 20], 5: [10, 11], 6: [10] },
+    },
+  });
+
+  const [toasts, setToasts] = useS([]);
+  const addToast = (t) => {
+    const id = Date.now() + Math.random();
+    setToasts((ts) => [...ts, { ...t, id }]);
+    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4200);
+  };
+
+  // Apply theme
+  useE(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  useE(() => {
+    document.documentElement.style.fontSize = fontSize + "px";
+  }, [fontSize]);
+
+  useE(() => {
+    document.documentElement.setAttribute("data-density", density);
+  }, [density]);
+
+  // Tweaks wiring
+  useE(() => {
+    const onMsg = (e) => {
+      if (!e.data || typeof e.data !== "object") return;
+      if (e.data.type === "__activate_edit_mode") setTweaksOn(true);
+      if (e.data.type === "__deactivate_edit_mode") setTweaksOn(false);
+    };
+    window.addEventListener("message", onMsg);
+    window.parent.postMessage({ type: "__edit_mode_available" }, "*");
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  const t = window.VC_I18N[lang];
+  const i18nCtx = useM(() => ({ lang, t }), [lang]);
+
+  // Route dispatch
+  let screen;
+  let crumbs = [t.brand];
+
+  if (route === "/" || route === "/onboarding") {
+    return (
+      <I18nContext.Provider value={i18nCtx}>
+        <Onboarding navigate={navigate}/>
+        {tweaksOn && <TweaksPanel {...{lang, setLang, theme, setTheme, density, setDensity, fontSize, setFontSize, role, setRole}}/>}
+        <ToastStack toasts={toasts}/>
+      </I18nContext.Provider>
+    );
+  }
+
+  if (route === "/guest") {
+    screen = <GuestView navigate={navigate}/>;
+    crumbs = [t.brand, t.guest.title];
+  } else if (route === "/dashboard") {
+    screen = <Dashboard navigate={navigate} state={state} setState={setState}/>;
+    crumbs = [t.brand, t.nav.dashboard];
+  } else if (route === "/schedule") {
+    screen = <Schedule navigate={navigate} state={state} setState={setState}/>;
+    crumbs = [t.brand, t.nav.schedule];
+  } else if (route === "/sparring") {
+    screen = <Sparring navigate={navigate} addToast={addToast}/>;
+    crumbs = [t.brand, t.nav.sparring];
+  } else if (route === "/rating") {
+    screen = <Rating navigate={navigate}/>;
+    crumbs = [t.brand, t.nav.rating];
+  } else if (route === "/history") {
+    screen = <History/>;
+    crumbs = [t.brand, t.nav.history];
+  } else if (route === "/profile") {
+    screen = <Profile state={state} setState={setState} addToast={addToast}/>;
+    crumbs = [t.brand, t.nav.profile];
+  } else if (route === "/notifications") {
+    screen = <Notifications/>;
+    crumbs = [t.brand, t.nav.notifications];
+  } else if (route.startsWith("/admin")) {
+    screen = <AdminCourt navigate={navigate}/>;
+    crumbs = [t.brand, t.nav.section_admin, t.nav.admin_court];
+  } else {
+    screen = <Dashboard navigate={navigate} state={state} setState={setState}/>;
+    crumbs = [t.brand, t.nav.dashboard];
+  }
+
+  const effectiveRole = route === "/guest" ? "guest" : role;
+
+  return (
+    <I18nContext.Provider value={i18nCtx}>
+      <div className="app-shell">
+        <Sidebar route={route} navigate={navigate} role={effectiveRole} setRole={setRole}
+          openMobile={mobileNavOpen}/>
+        <div className="app-shell__main">
+          <Topbar
+            crumbs={crumbs}
+            onMenuClick={() => setMobileNavOpen(!mobileNavOpen)}
+            right={
+              <div className="row gap-3 ai-center">
+                <button className="btn btn--icon" title="Search"><Icon name="search" size={16}/></button>
+                <button className="btn btn--icon" onClick={() => navigate("/notifications")} title="Notifications">
+                  <Icon name="bell" size={16}/>
+                </button>
+                <LangToggle lang={lang} setLang={setLang}/>
+                <ThemeToggle theme={theme} setTheme={setTheme}/>
+              </div>
+            }
+          />
+          {screen}
+        </div>
+      </div>
+
+      {state.slotDetailId && (
+        <SlotDetailModal
+          slotId={state.slotDetailId}
+          onClose={() => setState({...state, slotDetailId: null})}
+          state={state}
+          setState={setState}
+          addToast={addToast}
+        />
+      )}
+      {state.confirmModalSlotId && (
+        <SlotDetailModal
+          slotId={state.confirmModalSlotId}
+          onClose={() => setState({...state, confirmModalSlotId: null})}
+          state={state}
+          setState={setState}
+          addToast={addToast}
+        />
+      )}
+
+      {tweaksOn && <TweaksPanel {...{lang, setLang, theme, setTheme, density, setDensity, fontSize, setFontSize, role, setRole}}/>}
+      <ToastStack toasts={toasts}/>
+    </I18nContext.Provider>
+  );
+}
+
+function ToastStack({ toasts }) {
+  return (
+    <div className="toast-stack">
+      {toasts.map((t) => (
+        <div key={t.id} className="toast">
+          <Icon name={t.icon || "check"} size={18} className="toast__icon"/>
+          <div className="toast__body">
+            <div className="toast__title">{t.title}</div>
+            {t.desc && <div className="toast__desc">{t.desc}</div>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TweaksPanel({ lang, setLang, theme, setTheme, density, setDensity, fontSize, setFontSize, role, setRole }) {
+  const { t } = useT();
+  return (
+    <div className="tweaks-panel">
+      <div className="tweaks-panel__title">{t.tweaks.title}</div>
+
+      <div className="tweaks-row">
+        <span>{t.tweaks.theme}</span>
+        <div className="segmented">
+          <button className="segmented__item" aria-selected={theme === "light"} onClick={() => setTheme("light")}>Light</button>
+          <button className="segmented__item" aria-selected={theme === "dark"} onClick={() => setTheme("dark")}>Dark</button>
+        </div>
+      </div>
+
+      <div className="tweaks-row">
+        <span>Language</span>
+        <div className="segmented">
+          <button className="segmented__item" aria-selected={lang === "ru"} onClick={() => setLang("ru")}>RU</button>
+          <button className="segmented__item" aria-selected={lang === "en"} onClick={() => setLang("en")}>EN</button>
+        </div>
+      </div>
+
+      <div className="tweaks-row">
+        <span>{t.tweaks.role}</span>
+        <div className="segmented">
+          <button className="segmented__item" aria-selected={role === "player"} onClick={() => setRole("player")}>{t.tweaks.player}</button>
+          <button className="segmented__item" aria-selected={role === "admin"} onClick={() => setRole("admin")}>{t.tweaks.admin}</button>
+        </div>
+      </div>
+
+      <div className="tweaks-row">
+        <span>{t.tweaks.font_size}</span>
+        <div className="row gap-2 ai-center">
+          <button className="btn btn--icon" onClick={() => setFontSize(Math.max(11, fontSize - 1))}><Icon name="minus" size={12}/></button>
+          <span className="mono fs-sm" style={{width: 18, textAlign:"center"}}>{fontSize}</span>
+          <button className="btn btn--icon" onClick={() => setFontSize(Math.min(18, fontSize + 1))}><Icon name="plus" size={12}/></button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { App, ToastStack, TweaksPanel });
+
+// Mount
+const root = ReactDOM.createRoot(document.getElementById("app"));
+root.render(<App/>);
+
+</script>
+</body>
+</html>

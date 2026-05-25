@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         String   @default("PLAYER")
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+
+  bookings          Booking[]
+  playerProfiles    PlayerProfile[]
+  notifications     Notification[]
+  sparringFrom      SparringRequest[] @relation("SparringFrom")
+  sparringAccepted  SparringRequest[] @relation("SparringAccepted")
+  conversationsOne  Conversation[]    @relation("ConversationUserOne")
+  conversationsTwo  Conversation[]    @relation("ConversationUserTwo")
+  sentMessages      Message[]         @relation("MessageSender")
+
+  @@index([email])
+  @@index([role])
+}
+
+model Conversation {
+  id            Int      @id @default(autoincrement())
+  userOneId     Int
+  userTwoId     Int
+  userOnePinned Boolean  @default(false)
+  userTwoPinned Boolean  @default(false)
+  userOneHidden Boolean  @default(false)
+  userTwoHidden Boolean  @default(false)
+  userOneOrder  Int      @default(0)
+  userTwoOrder  Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  lastMessageAt DateTime @default(now())
+
+  userOne  User      @relation("ConversationUserOne", fields: [userOneId], references: [id])
+  userTwo  User      @relation("ConversationUserTwo", fields: [userTwoId], references: [id])
+  messages Message[]
+
+  @@unique([userOneId, userTwoId])
+  @@index([lastMessageAt])
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  conversationId Int
+  senderId       Int
+  content        String
+  createdAt      DateTime     @default(now())
+  readAt         DateTime?
+  deletedAt      DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, readAt])
+}
+
+model Facility {
+  id          Int     @id @default(autoincrement())
+  name        String
+  city        String
+  address     String
+  description String?
+  imageUrl    String?
+
+  courts           Court[]
+  playerProfiles   PlayerProfile[]
+  sparringRequests SparringRequest[]
+}
+
+model Court {
+  id         Int     @id @default(autoincrement())
+  facilityId Int
+  name       String
+  surface    String
+  isIndoor   Boolean @default(false)
+
+  facility  Facility   @relation(fields: [facilityId], references: [id])
+  timeSlots TimeSlot[]
+
+  @@index([facilityId])
+}
+
+model TimeSlot {
+  id        Int      @id @default(autoincrement())
+  courtId   Int
+  date      DateTime
+  startTime String
+  endTime   String
+  status    String   @default("AVAILABLE")
+
+  court    Court     @relation(fields: [courtId], references: [id])
+  bookings Booking[]
+
+  @@index([courtId, date])
+  @@index([date, status])
+}
+
+model Booking {
+  id          Int       @id @default(autoincrement())
+  playerId    Int
+  slotId      Int
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+
+  player        User          @relation(fields: [playerId], references: [id])
+  slot          TimeSlot      @relation(fields: [slotId], references: [id])
+  notifications Notification[]
+
+  @@index([playerId, status])
+  @@index([slotId])
+}
+
+model PlayerProfile {
+  id              Int     @id @default(autoincrement())
+  userId          Int
+  facilityId      Int
+  rating          Float   @default(1000)
+  availableDays   String  @default("[]")
+  preferredTimes  String  @default("[]")
+  notifyOnRelease Boolean @default(true)
+  notifyAll       Boolean @default(false)
+
+  user     User     @relation(fields: [userId], references: [id])
+  facility Facility @relation(fields: [facilityId], references: [id])
+
+  @@unique([userId, facilityId])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  type      String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  bookingId Int?
+
+  user    User     @relation(fields: [userId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@index([userId, read])
+  @@index([createdAt])
+}
+
+model SparringRequest {
+  id                 Int      @id @default(autoincrement())
+  fromPlayerId       Int
+  facilityId         Int
+  date               DateTime
+  startTime          String
+  endTime            String
+  level              String?
+  status             String   @default("OPEN")
+  message            String?
+  acceptedByPlayerId Int?
+  createdAt          DateTime @default(now())
+
+  fromPlayer User     @relation("SparringFrom", fields: [fromPlayerId], references: [id])
+  acceptedBy User?    @relation("SparringAccepted", fields: [acceptedByPlayerId], references: [id])
+  facility   Facility @relation(fields: [facilityId], references: [id])
+
+  @@index([facilityId, status])
+  @@index([date])
+}
